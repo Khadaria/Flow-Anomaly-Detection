@@ -1,0 +1,86 @@
+[
+  {
+    "algo_name": "Isolation Forest",
+    "tp": 0,
+    "fp": 0,
+    "tn": 2000,
+    "fn": 0,
+    "precision": 0.0000,
+    "recall": 0.0000,
+    "f1_score": 0.0000,
+    "model_memory": 40856,
+    "rows_processed": 10000
+  },
+  {
+    "algo_name": "Hypercube",
+    "tp": 0,
+    "fp": 3,
+    "tn": 1997,
+    "fn": 0,
+    "precision": 0.0000,
+    "recall": 0.0000,
+    "f1_score": 0.0000,
+    "model_memory": 1304,
+    "rows_processed": 10000
+  },
+  {
+    "algo_name": "Mahalanobis",
+    "tp": 0,
+    "fp": 0,
+    "tn": 2000,
+    "fn": 0,
+    "precision": 0.0000,
+    "recall": 0.0000,
+    "f1_score": 0.0000,
+    "model_memory": 5090040,
+    "rows_processed": 10000
+  },
+  {
+    "algo_name": "Manhattan",
+    "tp": 0,
+    "fp": 0,
+    "tn": 2000,
+    "fn": 0,
+    "precision": 0.0000,
+    "recall": 0.0000,
+    "f1_score": 0.0000,
+    "model_memory": 672,
+    "rows_processed": 10000
+  },
+  {
+    "algo_name": "Euclidean",
+    "tp": 0,
+    "fp": 0,
+    "tn": 2000,
+    "fn": 0,
+    "precision": 0.0000,
+    "recall": 0.0000,
+    "f1_score": 0.0000,
+    "model_memory": 672,
+    "rows_processed": 10000
+  },
+  {
+    "algo_name": "Holt-Winters",
+    "tp": 0,
+    "fp": 9,
+    "tn": 1991,
+    "fn": 0,
+    "precision": 0.0000,
+    "recall": 0.0000,
+    "f1_score": 0.0000,
+    "model_memory": 560,
+    "rows_processed": 10000
+  },
+  {
+    "algo_name": "EpsDensity",
+    "tp": 0,
+    "fp": 1995,
+    "tn": 5,
+    "fn": 0,
+    "precision": 0.0000,
+    "recall": 0.0000,
+    "f1_score": 0.0000,
+    "model_memory": 4992056,
+    "rows_processed": 10000
+  }
+]

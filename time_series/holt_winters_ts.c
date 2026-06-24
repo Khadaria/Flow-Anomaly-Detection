@@ -1,5 +1,5 @@
 // File: holt_winters_ts.c
-// Implements anomaly detection edge algorithms.
+// Implements Holt-Winters.
 
 #include <math.h>
 #include <stdlib.h>

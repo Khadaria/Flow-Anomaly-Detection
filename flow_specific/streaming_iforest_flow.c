@@ -1,5 +1,5 @@
 // File: streaming_iforest_flow.c
-// Implements anomaly detection edge algorithms.
+// Implements anomaly detection algorithms.
 
 #include <stdlib.h>
 #include <math.h>

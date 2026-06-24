@@ -1,5 +1,5 @@
 // File: multi_algos_flow.c
-// Implements anomaly detection edge algorithms.
+// Implements anomaly detection algorithms.
 
 #include <math.h>
 #include <stdlib.h>

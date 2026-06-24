@@ -1,5 +1,5 @@
 // File: preprocessing_ts.c
-// Implements anomaly detection edge algorithms.
+// Parses time-series CSV data.
 
 #include <stdio.h>
 #include <stdlib.h>

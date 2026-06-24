@@ -1,5 +1,5 @@
 // File: preprocessing_flow.c
-// Implements anomaly detection edge algorithms.
+// Implements anomaly detection algorithms.
 
 #include <stdio.h>
 #include <stdlib.h>

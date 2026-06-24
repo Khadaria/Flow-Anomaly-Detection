@@ -1,5 +1,5 @@
 // File: holt_winters_flow.c
-// Implements anomaly detection edge algorithms.
+// Implements Holt-Winters algorithm.
 
 #include "config_flow.h"
 #include <math.h>

@@ -1,5 +1,5 @@
 // File: streaming_iforest_ts.c
-// Implements anomaly detection edge algorithms.
+// Implements streaming isolation forest.
 
 #include <stdlib.h>
 #include <math.h>

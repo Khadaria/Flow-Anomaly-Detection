@@ -1,0 +1,65 @@
+[
+  {
+    "algo_name": "Isolation Forest",
+    "execution_time_us": 7436,
+    "rows_processed": 10000,
+    "cycles_per_update": 0,
+    "peak_memory": 40856,
+    "model_size": 40856,
+    "anomaly_count": 0
+  },
+  {
+    "algo_name": "Hypercube",
+    "execution_time_us": 3099,
+    "rows_processed": 10000,
+    "cycles_per_update": 0,
+    "peak_memory": 1304,
+    "model_size": 1304,
+    "anomaly_count": 0
+  },
+  {
+    "algo_name": "Mahalanobis",
+    "execution_time_us": 256555,
+    "rows_processed": 10000,
+    "cycles_per_update": 25,
+    "peak_memory": 5090040,
+    "model_size": 5090040,
+    "anomaly_count": 0
+  },
+  {
+    "algo_name": "Manhattan",
+    "execution_time_us": 2785,
+    "rows_processed": 10000,
+    "cycles_per_update": 0,
+    "peak_memory": 672,
+    "model_size": 672,
+    "anomaly_count": 0
+  },
+  {
+    "algo_name": "Euclidean",
+    "execution_time_us": 3180,
+    "rows_processed": 10000,
+    "cycles_per_update": 0,
+    "peak_memory": 672,
+    "model_size": 672,
+    "anomaly_count": 0
+  },
+  {
+    "algo_name": "Holt-Winters",
+    "execution_time_us": 469,
+    "rows_processed": 10000,
+    "cycles_per_update": 0,
+    "peak_memory": 560,
+    "model_size": 560,
+    "anomaly_count": 0
+  },
+  {
+    "algo_name": "EpsDensity",
+    "execution_time_us": 5086636,
+    "rows_processed": 10000,
+    "cycles_per_update": 508,
+    "peak_memory": 4992056,
+    "model_size": 4992056,
+    "anomaly_count": 0
+  }
+]

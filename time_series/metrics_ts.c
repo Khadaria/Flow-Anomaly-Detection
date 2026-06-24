@@ -1,5 +1,5 @@
 // File: metrics_ts.c
-// Implements anomaly detection edge algorithms.
+// Collects metrics for time series.
 
 #include <stdio.h>
 #include <time.h>

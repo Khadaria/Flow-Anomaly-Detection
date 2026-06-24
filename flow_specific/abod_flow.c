@@ -1,5 +1,5 @@
 // File: abod_flow.c
-// Implements anomaly detection edge algorithms.
+// Implements Angle-Based Outlier Detection.
 
 #include <math.h>
 #include <stdlib.h>

@@ -1,5 +1,5 @@
 // File: lof_flow.c
-// Implements anomaly detection edge algorithms.
+// Implements Local Outlier Factor.
 
 #include <math.h>
 #include <stdlib.h>
