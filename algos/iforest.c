@@ -1,8 +1,33 @@
+/******************************************************************************
+ * File: iforest.c
+ *
+ * Purpose:
+ * Implements the Isolation Forest anomaly detection algorithm.
+ * Constructs an ensemble of random trees using sub-samples of the training 
+ * data. The anomaly score is computed based on the average path length 
+ * required to isolate a sample across all trees.
+ ******************************************************************************/
 #include "iforest.h"
 #include "../benchmark/benchmark.h"
 #include <stdlib.h>
 #include <math.h>
 
+/*=========================================================
+                Data Structures
+=========================================================*/
+
+/*
+ * iforest_node_t
+ *
+ * Node structure for the Isolation Tree (iTree).
+ *
+ * Members:
+ *   split_feature - Index of the feature used to split (-1 if leaf node).
+ *   split_value   - Feature threshold value for the split.
+ *   size          - Number of training samples that fall into this node.
+ *   left          - Pointer to the left child node.
+ *   right         - Pointer to the right child node.
+ */
 typedef struct iforest_node {
     int split_feature;
     float split_value;
@@ -11,6 +36,19 @@ typedef struct iforest_node {
     struct iforest_node *right;
 } iforest_node_t;
 
+/*
+ * iforest_model_t
+ *
+ * Internal state for the Isolation Forest model.
+ *
+ * Members:
+ *   trees          - Array of pointers to the root nodes of the ensemble.
+ *   num_trees      - Total number of trees in the forest.
+ *   subsample_size - Number of samples used to train each individual tree.
+ *   c_n            - Normalization factor for the average path length (c(n)).
+ *   num_features   - Number of features in the input data.
+ *   threshold      - Score threshold above which a sample is deemed anomalous.
+ */
 typedef struct {
     iforest_node_t **trees;
     size_t num_trees;
@@ -20,16 +58,62 @@ typedef struct {
     float threshold;
 } iforest_model_t;
 
+/*=========================================================
+                Internal Utilities
+=========================================================*/
+
+/*
+ * calc_c()
+ *
+ * Computes the average path length of unsuccessful searches in a Binary 
+ * Search Tree (BST), which is used to normalize the isolation path length.
+ *
+ * Parameters:
+ *   n - The number of samples in the tree or sub-tree.
+ *
+ * Return:
+ *   Normalization factor c(n).
+ */
 static float calc_c(size_t n) {
     if (n <= 1) return 0.0f;
     if (n == 2) return 1.0f;
     return 2.0f * (logf((float)(n - 1)) + 0.5772156649f) - (2.0f * (float)(n - 1) / (float)n);
 }
 
+/*
+ * randf()
+ *
+ * Generates a random float in the range [0.0, 1.0).
+ *
+ * Return:
+ *   Random float.
+ */
 static float randf() {
     return (float)rand() / ((float)RAND_MAX + 1.0f);
 }
 
+/*=========================================================
+                Tree Construction and Traversal
+=========================================================*/
+
+/*
+ * build_iTree()
+ *
+ * Recursively builds a single Isolation Tree (iTree).
+ * Selects a random feature and a random split value between the min and max
+ * of that feature, partitioning the data into left and right branches until 
+ * the max height is reached or the node cannot be split further.
+ *
+ * Parameters:
+ *   X            - Array of sample pointers falling into the current node.
+ *   n            - Number of samples in X.
+ *   curr_height  - Current depth in the tree.
+ *   max_height   - Maximum allowed depth for the tree.
+ *   num_features - Total number of available features.
+ *
+ * Return:
+ *   Pointer to the root node of the constructed sub-tree.
+ */
 static iforest_node_t* build_iTree(Sample **X, size_t n, size_t curr_height, size_t max_height, size_t num_features) {
     iforest_node_t *node = (iforest_node_t*)track_malloc(sizeof(iforest_node_t));
     if (!node) return NULL;
@@ -84,6 +168,21 @@ static iforest_node_t* build_iTree(Sample **X, size_t n, size_t curr_height, siz
     return node;
 }
 
+/*
+ * path_length()
+ *
+ * Recursively computes the path length to isolate a given sample in the iTree.
+ * If the sample reaches a leaf node before isolation, the path length is 
+ * augmented by an estimation factor c(size).
+ *
+ * Parameters:
+ *   s           - The sample to evaluate.
+ *   node        - Current tree node.
+ *   curr_height - Current depth in the traversal.
+ *
+ * Return:
+ *   Calculated path length.
+ */
 static float path_length(const Sample *s, iforest_node_t *node, size_t curr_height) {
     if (!node) return (float)curr_height;
     if (node->split_feature == -1) {
@@ -98,6 +197,17 @@ static float path_length(const Sample *s, iforest_node_t *node, size_t curr_heig
     }
 }
 
+/*
+ * free_iTree()
+ *
+ * Recursively deallocates the memory used by an iTree.
+ *
+ * Parameters:
+ *   node - Root node of the tree or sub-tree.
+ *
+ * Return:
+ *   None
+ */
 static void free_iTree(iforest_node_t *node) {
     if (!node) return;
     free_iTree(node->left);
@@ -105,6 +215,23 @@ static void free_iTree(iforest_node_t *node) {
     track_free(node, sizeof(iforest_node_t));
 }
 
+/*=========================================================
+                Algorithm Lifecycle
+=========================================================*/
+
+/*
+ * init()
+ *
+ * Allocates and initializes the Isolation Forest model state, configuring
+ * the number of trees, subsample size, and the anomaly threshold.
+ *
+ * Parameters:
+ *   config - Global configuration object.
+ *   schema - Unused.
+ *
+ * Return:
+ *   Opaque pointer to the allocated iforest_model_t.
+ */
 static void* init(const AlgorithmConfig *config, schema_t schema) {
     (void)schema;
     iforest_model_t *model = (iforest_model_t*)track_malloc(sizeof(iforest_model_t));
@@ -127,6 +254,21 @@ static void* init(const AlgorithmConfig *config, schema_t schema) {
     return model;
 }
 
+/*
+ * train()
+ *
+ * Trains the Isolation Forest model by building an ensemble of iTrees.
+ * For each tree, it draws a random subsample (without replacement fallback to with replacement style) 
+ * from the historical dataset.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the iforest model.
+ *   samples   - Array of historical samples.
+ *   count     - Number of samples available for training.
+ *
+ * Return:
+ *   None
+ */
 static void train(void *model_ptr, const Sample *samples, size_t count) {
     if (!model_ptr || !samples || count == 0) return;
     
@@ -157,6 +299,20 @@ static void train(void *model_ptr, const Sample *samples, size_t count) {
     track_free(sample_ptrs, model->subsample_size * sizeof(Sample*));
 }
 
+/*
+ * predict()
+ *
+ * Evaluates an incoming sample against the trained iForest.
+ * Averages the path length across all trees to compute the final anomaly score
+ * in the range [0.0, 1.0]. A score > threshold indicates an anomaly.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the iforest model.
+ *   s         - The new sample to score.
+ *
+ * Return:
+ *   Prediction struct containing the normalized anomaly score.
+ */
 static Prediction predict(void *model_ptr, const Sample *s) {
     Prediction p = {0, 0.0f};
     if (!model_ptr || !s) return p;
@@ -175,6 +331,17 @@ static Prediction predict(void *model_ptr, const Sample *s) {
     return p;
 }
 
+/*
+ * cleanup()
+ *
+ * Frees the entire Isolation Forest model, including all iTrees.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the iforest model.
+ *
+ * Return:
+ *   None
+ */
 static void cleanup(void *model_ptr) {
     if (model_ptr) {
         iforest_model_t *m = (iforest_model_t*)model_ptr;

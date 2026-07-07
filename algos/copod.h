@@ -1,10 +1,12 @@
-/*
- * copod.h
+/******************************************************************************
+ * File: copod.h
  *
- * Author: Vanshika Vishnawat
- * Description:
- *   COPOD declarations and context for the anomaly_detector framework.
- */
+ * Purpose:
+ * Header file for the Copula-Based Outlier Detection (COPOD) algorithm.
+ * Defines configuration structures and indices for parsing the raw CSV
+ * features to perform parameter-free anomaly detection using empirical 
+ * copulas.
+ ******************************************************************************/
 
 #ifndef COPOD_H
 #define COPOD_H
@@ -36,11 +38,11 @@ typedef void ParamList; /* dummy */
 float param_get(const ParamList *p, const char *key, float def);
 #endif
 
-/* ================================
- * Column indices (FLOW / TS)
- * ================================ */
+/*=========================================================
+                Schema Column Mappings
+=========================================================*/
 
-/* Replace these with the exact indices you already use. */
+/* Indices mapping directly to the CSV columns for Flow and TS schemas */
 #define COPOD_FLOW_COL_DURATION        7
 #define COPOD_FLOW_COL_TOTAL_FWD_PKTS  8
 #define COPOD_FLOW_COL_TOTAL_BWD_PKTS  9
@@ -64,23 +66,42 @@ float param_get(const ParamList *p, const char *key, float def);
 #define COPOD_FLOW_NUM_FEATURES 7
 #define COPOD_TS_NUM_FEATURES   5
 
-/* ================================
- * Row feature structures
- * ================================ */
+/*=========================================================
+                Feature Vectors
+=========================================================*/
+
+/*
+ * COPODFlowRow
+ *
+ * Structure holding the normalized feature vector for a network flow.
+ */
 
 typedef struct {
     double f[COPOD_FLOW_NUM_FEATURES];
     int    actual_attack;
 } COPODFlowRow;
 
+/*
+ * COPODTSRow
+ *
+ * Structure holding the normalized feature vector for a time-series event.
+ */
 typedef struct {
     double f[COPOD_TS_NUM_FEATURES];
     int    actual_attack;
 } COPODTSRow;
 
-/* ================================
- * Parameter structure
- * ================================ */
+/*=========================================================
+                Algorithm Configurations
+=========================================================*/
+
+/*
+ * COPODParams
+ *
+ * Hyperparameters for the COPOD model.
+ * Note: COPOD is largely parameter-free; these values primarily govern
+ * the runtime environment rather than algorithm behavior.
+ */
 
 typedef struct {
     RunMode mode;
@@ -89,9 +110,15 @@ typedef struct {
     int     debug_rows;    /* number of rows to print for debugging */
 } COPODParams;
 
-/* ================================
- * COPOD context (opaque to framework)
- * ================================ */
+/*=========================================================
+                Algorithm State
+=========================================================*/
+
+/*
+ * COPODCtx
+ *
+ * State context maintained across iterations.
+ */
 
 typedef struct {
     RunMode    mode;
@@ -103,9 +130,9 @@ typedef struct {
     /* No large buffers here; plugin uses simple per-row scoring. */
 } COPODCtx;
 
-/* ================================
- * Public API used by framework
- * ================================ */
+/*=========================================================
+                Public API
+=========================================================*/
 
 COPODParams copod_get_default_params(RunMode mode);
 COPODParams copod_get_user_params(RunMode mode);

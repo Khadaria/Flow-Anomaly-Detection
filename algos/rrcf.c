@@ -1,13 +1,13 @@
-/*
- * rrcf.c
+/******************************************************************************
+ * File: rrcf.c
  *
- * Author: Vanshika Vishnawat
- * Description:
- *   Framework-compatible Robust Random Cut Forest (RRCF) implementation for
- *   both the CICIDS flow dataset and the time-series dataset. Includes
- *   standalone runners and a plugin interface for the shared framework.
- */
-
+ * Purpose:
+ * Implements the Robust Random Cut Forest anomaly detection algorithm.
+ * Parses raw CSV lines to extract dataset-specific features, then calculates 
+ * an aggregated anomaly score across multiple decision trees. Detects anomalies 
+ * using a thresholding approach. Integrates directly with the framework using 
+ * the algo_interface_t.
+ ******************************************************************************/
 #include "rrcf.h"
 #include "rrcf.h"
 
@@ -19,9 +19,23 @@
 #include <windows.h>
 #include <psapi.h>
 
-/* ================================================================
- * Internal helpers
- * ================================================================ */
+/*=========================================================
+                Internal Utilities
+=========================================================*/
+
+/*
+ * rrcf_parse_columns()
+ *
+ * Parses a single CSV line into an array of string tokens.
+ *
+ * Parameters:
+ *   line     - Null-terminated string representing a single CSV row.
+ *   columns  - Output 2D array to store parsed tokens.
+ *   max_cols - Maximum number of columns to extract.
+ *
+ * Return:
+ *   The number of columns parsed.
+ */
 
 
 
@@ -40,10 +54,18 @@
     return column;
 }
 
-/* ================================================================
- * Parameter helpers
- * ================================================================ */
+/*=========================================================
+                Parameter Helpers
+=========================================================*/
 
+/*
+ * rrcf_get_default_params()
+ *
+ * Returns default RRCF configuration parameters for the Flow dataset.
+ *
+ * Return:
+ *   RRCFParams populated with default values.
+ */
 RRCFParams rrcf_get_default_params(void)
 {
     RRCFParams params = {
@@ -56,6 +78,14 @@ RRCFParams rrcf_get_default_params(void)
     return params;
 }
 
+/*
+ * rrcf_alt_get_default_params()
+ *
+ * Returns default RRCF configuration parameters for the Time-Series dataset.
+ *
+ * Return:
+ *   RRCFAltParams populated with default values.
+ */
 RRCFAltParams rrcf_alt_get_default_params(void)
 {
     RRCFAltParams params = {
@@ -66,6 +96,21 @@ RRCFAltParams rrcf_alt_get_default_params(void)
     return params;
 }
 
+/*
+ * rrcf_validate_param()
+ *
+ * Clamps an integer parameter to a specified range, optionally falling back 
+ * to a default value if it's out of bounds.
+ *
+ * Parameters:
+ *   value       - Pointer to the integer to validate.
+ *   min         - Minimum allowed value.
+ *   max         - Maximum allowed value.
+ *   default_val - Fallback value if out of range.
+ *
+ * Return:
+ *   1 if valid; 0 if clamped to default.
+ */
 int rrcf_validate_param(int *value, int min, int max, int default_val)
 {
     if (*value < min || *value > max) {
@@ -77,6 +122,21 @@ int rrcf_validate_param(int *value, int min, int max, int default_val)
     return 1;
 }
 
+/*
+ * rrcf_validate_double()
+ *
+ * Clamps a floating-point parameter to a specified range, guarding against
+ * NaN and Inf, falling back to a default value if necessary.
+ *
+ * Parameters:
+ *   value       - Pointer to the double to validate.
+ *   min         - Minimum allowed value.
+ *   max         - Maximum allowed value.
+ *   default_val - Fallback value if out of range.
+ *
+ * Return:
+ *   1 if valid; 0 if clamped to default.
+ */
 double rrcf_validate_double(double *value, double min, double max, double default_val)
 {
     if (*value < min || *value > max || isnan(*value) || isinf(*value)) {
@@ -88,6 +148,15 @@ double rrcf_validate_double(double *value, double min, double max, double defaul
     return 1;
 }
 
+/*
+ * rrcf_get_user_params()
+ *
+ * Prompts the user interactively (stdin) for configuration parameters 
+ * for the Flow dataset.
+ *
+ * Return:
+ *   Populated RRCFParams struct.
+ */
 RRCFParams rrcf_get_user_params(void)
 {
     RRCFParams params = rrcf_get_default_params();
@@ -140,6 +209,15 @@ RRCFParams rrcf_get_user_params(void)
     return params;
 }
 
+/*
+ * rrcf_alt_get_user_params()
+ *
+ * Prompts the user interactively (stdin) for configuration parameters 
+ * for the Time-Series dataset.
+ *
+ * Return:
+ *   Populated RRCFAltParams struct.
+ */
 RRCFAltParams rrcf_alt_get_user_params(void)
 {
     RRCFAltParams params = rrcf_alt_get_default_params();
@@ -178,40 +256,102 @@ RRCFAltParams rrcf_alt_get_user_params(void)
     return params;
 }
 
-/* ================================================================
- * Random / normalization helpers
- * ================================================================ */
+/*=========================================================
+                Random / Normalization Helpers
+=========================================================*/
 
+/*
+ * rrcf_random_double()
+ *
+ * Generates a uniform random double between min and max.
+ *
+ * Parameters:
+ *   min - Minimum value.
+ *   max - Maximum value.
+ *
+ * Return:
+ *   Random double.
+ */
 double rrcf_random_double(double min, double max)
 {
     return min + ((double)rand() / RAND_MAX) * (max - min);
 }
 
+/*
+ * rrcf_alt_random_double()
+ *
+ * Alternate wrapper to generate a uniform random double.
+ *
+ * Parameters:
+ *   min - Minimum value.
+ *   max - Maximum value.
+ *
+ * Return:
+ *   Random double.
+ */
 double rrcf_alt_random_double(double min, double max)
 {
     return min + ((double)rand() / RAND_MAX) * (max - min);
 }
 
+/*
+ * rrcf_normalize()
+ *
+ * Divides a value by a maximum bound, guarding against division by zero.
+ *
+ * Parameters:
+ *   value   - The value to normalize.
+ *   max_val - The maximum bounding value.
+ *
+ * Return:
+ *   Normalized value in [0.0, 1.0].
+ */
 double rrcf_normalize(double value, double max_val)
 {
     if (max_val == 0) return 0;
     return value / max_val;
 }
 
-/* ================================================================
- * Label helpers
- * ================================================================ */
+/*=========================================================
+                Label Helpers
+=========================================================*/
 
+/*
+ * rrcf_is_attack_label()
+ *
+ * Determines whether a string label represents a malicious attack or a benign flow.
+ *
+ * Parameters:
+ *   label - Raw string label from the dataset.
+ *
+ * Return:
+ *   1 if attack; 0 if benign.
+ */
 int rrcf_is_attack_label(const char *label)
 {
     if (!label) return 0;
     return strstr(label, "BENIGN") == NULL && strstr(label, "Benign") == NULL;
 }
 
-/* ================================================================
- * Flow scoring (CICIDS)
- * ================================================================ */
+/*=========================================================
+                Flow Scoring (CICIDS)
+=========================================================*/
 
+/*
+ * rrcf_compute_score()
+ *
+ * Calculates the anomaly score for a single CICIDS flow row using an ensemble 
+ * of random cuts. Extracts features, normalizes them via log functions, and 
+ * runs them through simulated decision boundaries.
+ *
+ * Parameters:
+ *   columns   - The parsed CSV string array.
+ *   column    - Total number of columns.
+ *   num_trees - Size of the randomized ensemble.
+ *
+ * Return:
+ *   Averaged anomaly score across all trees.
+ */
 double rrcf_compute_score(const char columns[MAX_COLS][MAX_COL_LEN], int column, int num_trees)
 {
     if (column <= RRCF_FLOW_COL_LABEL) return NAN;
@@ -269,10 +409,23 @@ double rrcf_compute_score(const char columns[MAX_COLS][MAX_COL_LEN], int column,
     return anomaly_score;
 }
 
-/* ================================================================
- * Confusion matrix / metrics / debug
- * ================================================================ */
+/*=========================================================
+                Metrics and Debug
+=========================================================*/
 
+/*
+ * rrcf_update_confusion_matrix()
+ *
+ * Updates the confusion matrix counters given the true label and the model's prediction.
+ *
+ * Parameters:
+ *   actual_attack    - The ground-truth label (1 for attack, 0 for benign).
+ *   predicted_attack - The model prediction (1 for attack, 0 for benign).
+ *   TP, TN, FP, FN   - Pointers to the respective counters to increment.
+ *
+ * Return:
+ *   None
+ */
 void rrcf_update_confusion_matrix(
     int actual_attack,
     int predicted_attack,
@@ -288,6 +441,22 @@ void rrcf_update_confusion_matrix(
     else if (actual_attack && !predicted_attack) (*FN)++;
 }
 
+/*
+ * rrcf_print_debug_row()
+ *
+ * Prints a debug trace for a processed row, including the raw score 
+ * and prediction vs actual ground truth.
+ *
+ * Parameters:
+ *   row_count        - Current sample index.
+ *   score            - Raw anomaly score computed by the model.
+ *   actual_attack    - The ground-truth label.
+ *   predicted_attack - The model prediction.
+ *   debug_limit      - Maximum number of rows to print before silencing output.
+ *
+ * Return:
+ *   None
+ */
 void rrcf_print_debug_row(
     int row_count,
     double score,
@@ -304,6 +473,24 @@ void rrcf_print_debug_row(
     }
 }
 
+/*
+ * rrcf_calculate_metrics()
+ *
+ * Helper to compute evaluation metrics based on a confusion matrix.
+ *
+ * Parameters:
+ *   TP        - True Positives.
+ *   TN        - True Negatives.
+ *   FP        - False Positives.
+ *   FN        - False Negatives.
+ *   accuracy  - (Output) Calculated accuracy percentage.
+ *   precision - (Output) Calculated precision (0.0 to 1.0).
+ *   recall    - (Output) Calculated recall (0.0 to 1.0).
+ *   f1        - (Output) Calculated F1 score (0.0 to 1.0).
+ *
+ * Return:
+ *   None
+ */
 void rrcf_calculate_metrics(
     int TP, int TN, int FP, int FN,
     double *accuracy, double *precision,
@@ -325,6 +512,15 @@ void rrcf_calculate_metrics(
     *f1        = (*precision + *recall) == 0 ? 0 : (2 * *precision * *recall) / (*precision + *recall);
 }
 
+/*
+ * rrcf_get_memory_usage_kb()
+ *
+ * Queries the Windows API to retrieve the current working set size (memory)
+ * used by the process.
+ *
+ * Return:
+ *   Memory usage in kilobytes.
+ */
 size_t rrcf_get_memory_usage_kb(void)
 {
     PROCESS_MEMORY_COUNTERS memCounter;
@@ -332,10 +528,18 @@ size_t rrcf_get_memory_usage_kb(void)
     return memCounter.WorkingSetSize / 1024;
 }
 
-/* ================================================================
- * Alternate TS mode helpers (RRCFAlt)
- * ================================================================ */
+/*=========================================================
+                Alternate TS Mode Helpers
+=========================================================*/
 
+/*
+ * rrcf_alt_get_default_row()
+ *
+ * Creates a zero-initialized RRCFTimeSeriesRow struct.
+ *
+ * Return:
+ *   Initialized row struct.
+ */
 RRCFTimeSeriesRow rrcf_alt_get_default_row(void)
 {
     RRCFTimeSeriesRow row;
@@ -343,6 +547,20 @@ RRCFTimeSeriesRow rrcf_alt_get_default_row(void)
     return row;
 }
 
+/*
+ * rrcf_alt_compute_features()
+ *
+ * Parses CSV string tokens into the RRCFTimeSeriesRow numeric fields.
+ * Calculates imbalance metrics and resolves the string label into a binary attack flag.
+ *
+ * Parameters:
+ *   row          - Pointer to the row struct to populate.
+ *   columns      - Array of string tokens.
+ *   column_count - Total number of columns available.
+ *
+ * Return:
+ *   None
+ */
 void rrcf_alt_compute_features(RRCFTimeSeriesRow *row,
                                const char columns[MAX_COLS][MAX_COL_LEN],
                                int column_count)
@@ -367,6 +585,19 @@ void rrcf_alt_compute_features(RRCFTimeSeriesRow *row,
         (strstr(row->label, "BENIGN") == NULL);
 }
 
+/*
+ * rrcf_alt_compute_anomaly_score()
+ *
+ * Calculates the anomaly score for a Time-Series row using randomized 
+ * decision trees. Normalizes values via log and aggregates scores from cuts.
+ *
+ * Parameters:
+ *   row       - Pointer to the populated row struct.
+ *   num_trees - Size of the randomized ensemble.
+ *
+ * Return:
+ *   Averaged anomaly score across all trees.
+ */
 double rrcf_alt_compute_anomaly_score(const RRCFTimeSeriesRow *row, int num_trees)
 {
     double n1 = log(1 + row->duration);
@@ -397,11 +628,29 @@ double rrcf_alt_compute_anomaly_score(const RRCFTimeSeriesRow *row, int num_tree
     return anomaly_score / num_trees;
 }
 
+/*
+ * rrcf_alt_predict_attack()
+ *
+ * Binary classification of the anomaly score based on a threshold.
+ *
+ * Parameters:
+ *   anomaly_score - Raw score computed from the ensemble.
+ *   threshold     - Cutoff threshold.
+ *
+ * Return:
+ *   1 if attack; 0 if benign.
+ */
 int rrcf_alt_predict_attack(double anomaly_score, double threshold)
 {
     return anomaly_score > threshold;
 }
 
+/*
+ * rrcf_alt_update_confusion_matrix()
+ *
+ * Updates confusion matrix counters for the alternate TS mode.
+ * Identical logic to the main flow confusion matrix updater.
+ */
 void rrcf_alt_update_confusion_matrix(
     int actual_attack,
     int predicted_attack,
@@ -417,6 +666,19 @@ void rrcf_alt_update_confusion_matrix(
     else if (actual_attack && !predicted_attack) (*FN)++;
 }
 
+/*
+ * rrcf_alt_print_row_debug()
+ *
+ * Prints a debug trace for a processed time-series row.
+ *
+ * Parameters:
+ *   row_count   - Current sample index.
+ *   row         - The evaluated row.
+ *   debug_limit - Maximum number of rows to print before silencing output.
+ *
+ * Return:
+ *   None
+ */
 void rrcf_alt_print_row_debug(int row_count,
                               const RRCFTimeSeriesRow *row,
                               int debug_limit)
@@ -429,6 +691,22 @@ void rrcf_alt_print_row_debug(int row_count,
     printf("Prediction    : %s\n", row->predicted_attack ? "ATTACK" : "BENIGN");
 }
 
+/*
+ * rrcf_alt_print_final_results()
+ *
+ * Prints the final classification metrics, processing summary, and 
+ * performance profiler statistics to standard output.
+ *
+ * Parameters:
+ *   row_count     - Total number of rows parsed.
+ *   anomaly_count - Total number of predicted anomalies.
+ *   TP, TN, FP, FN- Confusion matrix results.
+ *   start         - Execution start timestamp.
+ *   end           - Execution end timestamp.
+ *
+ * Return:
+ *   None
+ */
 void rrcf_alt_print_final_results(
     int row_count,
     int anomaly_count,
@@ -474,10 +752,23 @@ void rrcf_alt_print_final_results(
     printf("==================================\n");
 }
 
-/* ================================================================
- * Framework-facing RRCF context and plugin API
- * ================================================================ */
+/*=========================================================
+                Framework Plugin Wrapper
+=========================================================*/
 
+/*
+ * rrcf_init()
+ *
+ * Allocates and initializes the plugin state context, populating it with 
+ * parameters based on the specific schema execution mode (FLOW or TS).
+ *
+ * Parameters:
+ *   params - Dictionary of overridden parameters (dummy implementation in this file).
+ *   mode   - Identifies if it's MODE_FLOW or MODE_TS.
+ *
+ * Return:
+ *   Opaque pointer to the allocated RRCFCtx.
+ */
 void *rrcf_init(
     const ParamList *params,
     RunMode mode){
@@ -514,6 +805,17 @@ void *rrcf_init(
     return ctx;
 }
 
+/*
+ * rrcf_destroy()
+ *
+ * Deallocates the RRCF context memory.
+ *
+ * Parameters:
+ *   ctx - Opaque pointer to the RRCFCtx.
+ *
+ * Return:
+ *   None
+ */
 void rrcf_destroy(void *ctx)
 {
     free(ctx);
@@ -525,8 +827,18 @@ void rrcf_plugin_destroy(void *ctxp)
 
 /*
  * rrcf_update_row()
- *   Internal helper: process one row and fill AlgoResult.
- *   Framework calls the public plugin wrapper below.
+ *
+ * Core loop step for RRCF. Parses the string column data, extracts features, 
+ * calculates the raw anomaly score, and executes threshold-based classification. 
+ * Supports both FLOW and TS schemas.
+ *
+ * Parameters:
+ *   ctxp         - Opaque pointer to the RRCFCtx.
+ *   columns      - Array of parsed CSV string tokens.
+ *   column_count - Total parsed tokens.
+ *
+ * Return:
+ *   AlgoResult containing prediction flag, actual flag, and raw score.
  */
  AlgoResult rrcf_update_row(
     void *ctxp,
@@ -631,9 +943,17 @@ if (ctx->recent_anomalies >= ctx->flow_params.anomaly_window)
     return result;
 }
 
-/* ================================================================
- * Standalone runners (for CLI testing)
- * ================================================================ */
+/*
+ * rrcf_score()
+ *
+ * Standalone runner utility to retrieve the raw score from the last processed row.
+ *
+ * Parameters:
+ *   ctxp - Opaque pointer to the RRCFCtx.
+ *
+ * Return:
+ *   The score value as a float.
+ */
 float rrcf_score(void *ctxp)
 {
     RRCFCtx *ctx = (RRCFCtx *)ctxp;
@@ -645,19 +965,44 @@ float rrcf_score(void *ctxp)
 }
 /* (Standalone disabled) */
 
-/* ================================================================
- * Framework Plugin Wrapper (AlgoOps)
- * ================================================================ */
+/*=========================================================
+                Framework Interfaces (algo_interface_t)
+=========================================================*/
 
-
-
-
+/*
+ * rrcf_interface_init()
+ *
+ * Framework compliant init function. Maps the schema_t enum to the 
+ * internal RunMode and initializes the context.
+ *
+ * Parameters:
+ *   config - Unused.
+ *   schema - Schema type (SCHEMA_TIMESERIES or others mapped to FLOW).
+ *
+ * Return:
+ *   Opaque pointer to the allocated RRCFCtx.
+ */
 void *rrcf_interface_init(const AlgorithmConfig *config, schema_t schema) {
     (void)config;
     RunMode mode = (schema == SCHEMA_TIMESERIES) ? MODE_TS : MODE_FLOW;
     return rrcf_init(NULL, mode);
 }
 
+/*
+ * rrcf_interface_train()
+ *
+ * "Trains" the RRCF ensemble. By design, this implementation operates online 
+ * but does not strictly rebuild trees in this simplified C port. It processes 
+ * historical data essentially as a burn-in pass.
+ *
+ * Parameters:
+ *   state   - Opaque pointer to the RRCFCtx.
+ *   samples - Array of historical samples.
+ *   count   - Number of samples.
+ *
+ * Return:
+ *   None
+ */
 void rrcf_interface_train(void *state, const Sample *samples, size_t count) {
     for (size_t i = 0; i < count; i++) {
         char temp[1024];
@@ -671,6 +1016,19 @@ void rrcf_interface_train(void *state, const Sample *samples, size_t count) {
     }
 }
 
+/*
+ * rrcf_interface_predict()
+ *
+ * Predicts whether a new sample is anomalous by running it through the 
+ * RRCF ensemble evaluation loop.
+ *
+ * Parameters:
+ *   state  - Opaque pointer to the RRCFCtx.
+ *   sample - The incoming sample.
+ *
+ * Return:
+ *   Prediction struct containing the score and binary prediction label.
+ */
 Prediction rrcf_interface_predict(void *state, const Sample *sample) {
     Prediction p = {0, 0.0f};
     char temp[1024];
@@ -686,6 +1044,17 @@ Prediction rrcf_interface_predict(void *state, const Sample *sample) {
     return p;
 }
 
+/*
+ * rrcf_interface_cleanup()
+ *
+ * Framework compliant cleanup function. Calls rrcf_destroy.
+ *
+ * Parameters:
+ *   state - Opaque pointer to the RRCFCtx.
+ *
+ * Return:
+ *   None
+ */
 void rrcf_interface_cleanup(void *state) {
     rrcf_destroy(state);
 }

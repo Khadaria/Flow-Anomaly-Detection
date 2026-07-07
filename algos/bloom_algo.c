@@ -1,18 +1,16 @@
-/*
- * bloom_algo.c -- Bloom filter plugin implementation for the shared framework.
+/******************************************************************************
+ * File: bloom_algo.c
  *
- * Description:
- * -----------
- *   Implements the AlgoOps vtable for a Bloom-filter-based detector. The
- *   plugin supports both flow-based and time-series datasets through RunMode.
- *   All CSV parsing, normalization, and benchmarking are handled by the shared
- *   framework; this file contains only Bloom logic, parameter handling, and
- *   signature construction.
+ * Purpose:
+ * Implements the Bloom Filter algorithm plugin.
+ * Handles configuration, signature construction (extracting specific
+ * categorical features from raw CSV strings), hash-based membership 
+ * testing, and framework compliance via the algo_interface_t struct.
  *
- * Author:
- * -------
- *   VANSHIKA VISHNAWAT
- */
+ * It generates discrete features (LOW/MEDIUM/HIGH) from continuous 
+ * flow features to build stable strings that can be hashed and added 
+ * to the Bloom filter.
+ ******************************************************************************/
 
 
 #include <stdlib.h>
@@ -625,7 +623,11 @@ AlgoResult bloom_update(
             bloom_filter_init(&ctx->bf, ctx->params.bloom_size);
         }
 
-        /* Time-series prediction logic unchanged: presence -> benign, absence -> attack */
+        /* 
+         * Time-series prediction logic:
+         * If the signature is present in the bloom filter, it's normal (benign).
+         * If absent (!bloom_check), it's anomalous (attack). 
+         */
         predicted_attack = !bloom_check(&ctx->bf, signature);
         bloom_add(&ctx->bf, signature);
     }
@@ -666,6 +668,10 @@ void bloom_destroy(void *ctxp)
     free(ctx);
 }
 
+
+/*=========================================================
+                Framework Interface Mappings
+=========================================================*/
 
 void *bloom_interface_init(const AlgorithmConfig *config, schema_t schema) {
     (void)config;

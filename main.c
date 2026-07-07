@@ -1,3 +1,12 @@
+/******************************************************************************
+ * File: main.c
+ *
+ * Purpose:
+ * Main entry point for the HPE Flow Anomaly Detection benchmarking suite.
+ * Provides a command-line interface (CLI) to load datasets, configure
+ * algorithm hyperparameters, execute anomaly detection benchmarks, and
+ * output the results in either a human-readable or CSV format.
+ ******************************************************************************/
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,11 +30,48 @@
 #include "algos/reservoir.h"
 #include "algos/cms.h"
 #include "algos/ewma.h"
+/*=========================================================
+                Utility Functions
+=========================================================*/
+
+/*
+ * clear_stdin()
+ *
+ * Clears the standard input stream until a newline or EOF is encountered.
+ * 
+ * Used to flush the input buffer after reading formatted inputs (like integers)
+ * to prevent trailing newlines from interfering with subsequent string reads.
+ *
+ * Parameters:
+ *   None
+ *
+ * Return:
+ *   None
+ */
 static void clear_stdin() {
     int c;
     while ((c = getchar()) != '\n' && c != EOF) {}
 }
 
+/*=========================================================
+                Reporting Functions
+=========================================================*/
+
+/*
+ * print_report()
+ *
+ * Prints a human-readable summary of the benchmark metrics to stdout.
+ * Outputs resource utilization (memory, CPU, latency), detection delays,
+ * and statistical performance metrics (accuracy, F1-score, etc.).
+ *
+ * Parameters:
+ *   algo_name - Name of the evaluated algorithm.
+ *   res       - Pointer to the BenchmarkResult structure.
+ *   m         - Pointer to the Metrics structure.
+ *
+ * Return:
+ *   None
+ */
 static void print_report(const char *algo_name, const BenchmarkResult *res, const Metrics *m) {
     printf("\n==================================================\n");
     printf("%s Benchmark Results\n", algo_name);
@@ -68,7 +114,24 @@ static void print_report(const char *algo_name, const BenchmarkResult *res, cons
     printf("==================================================\n\n");
 }
 
+/*
+ * print_csv_row()
+ *
+ * Prints the benchmark metrics in a comma-separated values (CSV) format.
+ * This is used for automated testing scripts (`test_all.ps1`) to parse
+ * and plot the results programmatically.
+ *
+ * Parameters:
+ *   dataset   - Name of the dataset evaluated.
+ *   algo_name - Name of the evaluated algorithm.
+ *   res       - Pointer to the BenchmarkResult structure.
+ *   m         - Pointer to the Metrics structure.
+ *
+ * Return:
+ *   None
+ */
 static void print_csv_row(const char *dataset, const char *algo_name, const BenchmarkResult *res, const Metrics *m) {
+    // CSV Header format:
     // Dataset,Algorithm,Threshold,TP,FP,TN,FN,Accuracy,Precision,Recall,F1_Score,Latency_ms,CPU_us,Peak_RAM_KB,Disk_IO_Bytes
     double latency_ms = res->predict_time_ms / (double)res->rows_processed;
     double cpu_us = latency_ms * 1000.0;
@@ -81,7 +144,34 @@ static void print_csv_row(const char *dataset, const char *algo_name, const Benc
            latency_ms, cpu_us, peak_ram_kb);
 }
 
+/*=========================================================
+                Main Entry Point
+=========================================================*/
+
+/*
+ * main()
+ *
+ * Drives the anomaly detection framework. 
+ *
+ * Workflow:
+ *   1. Parse command-line arguments to determine execution mode (Interactive vs CSV).
+ *   2. Select the anomaly detection algorithm.
+ *   3. Select and load the target dataset.
+ *   4. Prompt for or parse algorithm hyperparameters.
+ *   5. Execute the selected algorithm against the dataset via `run_benchmark`.
+ *   6. Output the calculated performance and resource metrics.
+ *
+ * Parameters:
+ *   argc - Argument count.
+ *   argv - Argument vector. If argc >= 3, runs in headless CSV mode
+ *          where argv[1] = algorithm choice, argv[2] = dataset choice.
+ *
+ * Return:
+ *   0 on success, non-zero on failure.
+ */
 int main(int argc, char **argv) {
+    // Seed the random number generator for any stochastic algorithms 
+    // (e.g., Isolation Forest, Reservoir Sampling, K-Means).
     srand(42);
     
     int is_csv_mode = 0;

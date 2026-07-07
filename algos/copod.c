@@ -1,11 +1,11 @@
-/*
- * copod.c
+/******************************************************************************
+ * File: copod.c
  *
- * Author: Vanshika Vishnawat
- * Description:
- *   COPOD implementation supporting both MODE_FLOW and MODE_TS,
- *   with a framework-compatible plugin interface.
- */
+ * Purpose:
+ * Implements the COPOD anomaly detection algorithm.
+ * It extracts and transforms raw feature columns using a safe log(1+x)
+ * normalization. The model calculates an aggregated anomaly score per sample.
+ ******************************************************************************/
 
 #include "copod.h"
 #include "copod.h"
@@ -18,10 +18,23 @@
 #include <windows.h>
 #include <psapi.h>
 
-/* ================================================================
- * Internal helpers
- * ================================================================ */
+/*=========================================================
+                Internal Utilities
+=========================================================*/
 
+/*
+ * copod_log1p_safe()
+ *
+ * Safely computes log(1+x) while avoiding negative domain errors.
+ * Used for feature transformation to stabilize variance in the empirical
+ * copula calculation.
+ *
+ * Parameters:
+ *   x - Input value.
+ *
+ * Return:
+ *   log(1 + max(0, x))
+ */
 static double copod_log1p_safe(double x)
 {
     if (x < 0) x = 0;
@@ -103,10 +116,21 @@ COPODParams copod_get_user_params(RunMode mode)
     return params;
 }
 
-/* ================================================================
- * CSV / feature helpers
- * ================================================================ */
+/*=========================================================
+                CSV and Feature Extraction
+=========================================================*/
 
+/*
+ * copod_safe_atof()
+ *
+ * Safely converts a string to double, handling NULL pointers.
+ *
+ * Parameters:
+ *   s - Null-terminated string.
+ *
+ * Return:
+ *   Parsed double, or 0.0 if string is NULL.
+ */
 double copod_safe_atof(const char *s)
 {
     return s ? atof(s) : 0.0;
@@ -140,6 +164,21 @@ int copod_parse_row(char *line,
     return 1;
 }
 
+/*
+ * copod_extract_flow_features()
+ *
+ * Extracts and normalizes features from a Flow schema row.
+ * Uses log1p scaling and composite aggregations to prepare the data
+ * for scoring.
+ *
+ * Parameters:
+ *   columns   - 2D array of parsed CSV columns.
+ *   col_count - Total number of columns.
+ *   row       - Output pointer to the structured COPODFlowRow.
+ *
+ * Return:
+ *   None
+ */
 void copod_extract_flow_features(
     const char columns[MAX_COLS][MAX_COL_LEN],
     int col_count,
@@ -171,6 +210,20 @@ void copod_extract_flow_features(
     row->actual_attack = !copod_is_benign(columns[COPOD_FLOW_COL_LABEL]);
 }
 
+/*
+ * copod_extract_ts_features()
+ *
+ * Extracts and normalizes features from a Time-Series schema row.
+ * Applies log1p scaling to byte and packet counts.
+ *
+ * Parameters:
+ *   columns   - 2D array of parsed CSV columns.
+ *   col_count - Total number of columns.
+ *   row       - Output pointer to the structured COPODTSRow.
+ *
+ * Return:
+ *   None
+ */
 void copod_extract_ts_features(
     const char columns[MAX_COLS][MAX_COL_LEN],
     int col_count,
@@ -260,10 +313,22 @@ void copod_print_results(
 
 /* (Standalone disabled) */
 
-/* ================================================================
- * Framework-facing COPOD context and plugin API
- * ================================================================ */
+/*=========================================================
+                Framework-Facing COPOD Context
+=========================================================*/
 
+/*
+ * copod_init()
+ *
+ * Initializes the COPOD model state and parses overrides from the config.
+ *
+ * Parameters:
+ *   params - Framework parameter list.
+ *   mode   - Dataset schema mode (FLOW or TS).
+ *
+ * Return:
+ *   Opaque pointer to the COPODCtx, or NULL on failure.
+ */
 void *copod_init(const ParamList *params, RunMode mode)
 {
     COPODCtx *ctx = (COPODCtx *)calloc(1, sizeof(COPODCtx));
@@ -287,6 +352,17 @@ void *copod_init(const ParamList *params, RunMode mode)
     return ctx;
 }
 
+/*
+ * copod_destroy()
+ *
+ * Frees the COPOD model state.
+ *
+ * Parameters:
+ *   ctxp - Opaque pointer to COPODCtx.
+ *
+ * Return:
+ *   None
+ */
 void copod_destroy(void *ctxp)
 {
     if (ctxp)
@@ -294,12 +370,21 @@ void copod_destroy(void *ctxp)
 }
 
 /*
+ * copod_update()
+ *
  * Framework per-row update:
  * - extracts features for the row
  * - computes a simple aggregated score (average of transformed features)
  * - stores ctx->last_score
  * - predicts attack with a fixed cutoff (tunable)
- * - returns AlgoResult
+ *
+ * Parameters:
+ *   ctxp         - Opaque pointer to the COPODCtx.
+ *   columns      - Array of parsed CSV columns for the current row.
+ *   column_count - Number of columns parsed.
+ *
+ * Return:
+ *   AlgoResult struct containing the prediction, actual label, and score.
  */
 AlgoResult copod_update(
     void *ctxp,
@@ -391,6 +476,17 @@ AlgoResult copod_update(
     return result;
 }
 
+/*
+ * copod_model_bytes()
+ *
+ * Reports the total memory footprint of the current COPOD instance.
+ *
+ * Parameters:
+ *   ctxp - Opaque pointer to the COPODCtx.
+ *
+ * Return:
+ *   Size in bytes.
+ */
 size_t copod_model_bytes(void *ctxp)
 {
     (void)ctxp;

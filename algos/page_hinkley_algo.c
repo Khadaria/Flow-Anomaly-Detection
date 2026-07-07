@@ -1,13 +1,14 @@
-/*
- * page_hinkley_algo.c
+/******************************************************************************
+ * File: page_hinkley_algo.c
  *
- * Author: Vanshika Vishnawat
- * Description:
- *   Framework-compatible Page-Hinkley implementation for both the CICIDS
- *   flow dataset and the time-series dataset.
- */
-
-#include "page_hinkley.h"
+ * Purpose:
+ * Implements the Page-Hinkley anomaly detection algorithm.
+ * Integrates directly with the framework using the algo_interface_t. 
+ * Extracts schema-specific features, calculates a composite signal value, 
+ * and maintains a cumulative sum of deviations from the running mean. 
+ * Triggers an anomaly when the cumulative sum exceeds the minimum observed 
+ * sum by a configured threshold.
+ ******************************************************************************/
 #include "page_hinkley.h"
 
 #include <stdio.h>
@@ -17,9 +18,28 @@
 #include <windows.h>
 #include <psapi.h>
 
-/* ============================================================
- * Metrics & memory helpers (still shared)
- * ============================================================ */
+/*=========================================================
+                Metrics & Memory Helpers
+=========================================================*/
+
+/*
+ * ph_calculate_metrics()
+ *
+ * Helper to compute evaluation metrics based on a confusion matrix.
+ *
+ * Parameters:
+ *   TP        - True Positives.
+ *   TN        - True Negatives.
+ *   FP        - False Positives.
+ *   FN        - False Negatives.
+ *   accuracy  - (Output) Calculated accuracy percentage.
+ *   precision - (Output) Calculated precision (0.0 to 1.0).
+ *   recall    - (Output) Calculated recall (0.0 to 1.0).
+ *   f1        - (Output) Calculated F1 score (0.0 to 1.0).
+ *
+ * Return:
+ *   None
+ */
 
 void ph_calculate_metrics(
     int TP,
@@ -47,6 +67,15 @@ void ph_calculate_metrics(
                  (2.0 * *precision * *recall) / (*precision + *recall);
 }
 
+/*
+ * ph_get_memory_usage_kb()
+ *
+ * Queries the Windows API to retrieve the current working set size (memory)
+ * used by the process.
+ *
+ * Return:
+ *   Memory usage in kilobytes.
+ */
 size_t ph_get_memory_usage_kb(void)
 {
     PROCESS_MEMORY_COUNTERS memCounter;
@@ -54,10 +83,19 @@ size_t ph_get_memory_usage_kb(void)
     return memCounter.WorkingSetSize / 1024;
 }
 
-/* ============================================================
- * Default params (still useful for init)
- * ============================================================ */
+/*=========================================================
+                Default Parameter Factories
+=========================================================*/
 
+/*
+ * ph_get_default_params()
+ *
+ * Returns a PageHinkleyParams struct populated with the default settings
+ * for the Flow dataset scenario.
+ *
+ * Return:
+ *   Default parameters struct.
+ */
 PageHinkleyParams ph_get_default_params(void)
 {
     PageHinkleyParams p;
@@ -71,6 +109,15 @@ PageHinkleyParams ph_get_default_params(void)
     return p;
 }
 
+/*
+ * ph_simple_get_default_params()
+ *
+ * Returns a PageHinkleySimpleParams struct populated with the default settings
+ * for the Time-Series dataset scenario.
+ *
+ * Return:
+ *   Default parameters struct.
+ */
 PageHinkleySimpleParams ph_simple_get_default_params(void)
 {
     PageHinkleySimpleParams p;
@@ -85,12 +132,24 @@ PageHinkleySimpleParams ph_simple_get_default_params(void)
     return p;
 }
 
-/* (Standalone disabled) */
+/*=========================================================
+                Framework Plugin Wrapper
+=========================================================*/
 
-/* ================================================================
- * Framework Plugin Wrapper (uses the same inlined logic)
- * ================================================================ */
-
+/*
+ * page_hinkley_init()
+ *
+ * Initializes the algorithm state depending on the dataset mode (FLOW or TS).
+ * Allocates the context structure and configures it based on any provided
+ * parameters.
+ *
+ * Parameters:
+ *   params - Dictionary of overridden parameters (dummy implementation in this file).
+ *   mode   - Identifies if it's MODE_FLOW or MODE_TS.
+ *
+ * Return:
+ *   Opaque pointer to the allocated PageHinkleyCtx.
+ */
 void *page_hinkley_init(
     const ParamList *params,
     RunMode mode)
@@ -163,6 +222,25 @@ void *page_hinkley_init(
     return ctx;
 }
 
+/*
+ * page_hinkley_update()
+ *
+ * Core update loop called per sample. It performs the following for both modes:
+ * 1. Extracts features from the CSV-formatted string columns.
+ * 2. Calculates a composite statistical score representing the sample.
+ * 3. Updates the running exponential mean.
+ * 4. Updates the cumulative sum of deviations from the mean.
+ * 5. Flags an anomaly if the current cumulative sum exceeds the minimum observed
+ *    sum by the configured threshold (drift detection).
+ *
+ * Parameters:
+ *   ctxp         - Opaque pointer to the PageHinkleyCtx.
+ *   columns      - 2D array of string tokens representing a CSV row.
+ *   column_count - Number of columns parsed.
+ *
+ * Return:
+ *   AlgoResult containing the prediction, actual label, and raw anomaly score.
+ */
 AlgoResult page_hinkley_update(
     void *ctxp,
     char columns[MAX_COLS][MAX_COL_LEN],
@@ -358,24 +436,77 @@ AlgoResult page_hinkley_update(
     return result;
 }
 
+/*
+ * page_hinkley_model_bytes()
+ *
+ * Returns the size of the Page-Hinkley state structure.
+ *
+ * Parameters:
+ *   ctx - Unused.
+ *
+ * Return:
+ *   Size of PageHinkleyCtx in bytes.
+ */
 size_t page_hinkley_model_bytes(void *ctx)
 {
     (void)ctx;
     return sizeof(PageHinkleyCtx);
 }
 
+/*
+ * page_hinkley_destroy()
+ *
+ * Deallocates the PageHinkley context memory.
+ *
+ * Parameters:
+ *   ctx - Opaque pointer to the PageHinkleyCtx.
+ *
+ * Return:
+ *   None
+ */
 void page_hinkley_destroy(void *ctx)
 {
     if (ctx)
         free(ctx);
 }
 
+/*=========================================================
+                Framework Interfaces (algo_interface_t)
+=========================================================*/
+
+/*
+ * ph_interface_init()
+ *
+ * Framework compliant init function. Maps the schema_t enum to the 
+ * internal RunMode and initializes the context.
+ *
+ * Parameters:
+ *   config - Unused.
+ *   schema - Schema type (SCHEMA_TIMESERIES or others mapped to FLOW).
+ *
+ * Return:
+ *   Opaque pointer to the allocated PageHinkleyCtx.
+ */
 void *ph_interface_init(const AlgorithmConfig *config, schema_t schema) {
     (void)config;
     RunMode mode = (schema == SCHEMA_TIMESERIES) ? MODE_TS : MODE_FLOW;
     return page_hinkley_init(NULL, mode);
 }
 
+/*
+ * ph_interface_train()
+ *
+ * Trains the model by processing the historical dataset via the update function.
+ * Since Page-Hinkley is online, this essentially acts as a burn-in phase.
+ *
+ * Parameters:
+ *   state   - Opaque pointer to the PageHinkleyCtx.
+ *   samples - Array of historical samples.
+ *   count   - Number of samples.
+ *
+ * Return:
+ *   None
+ */
 void ph_interface_train(void *state, const Sample *samples, size_t count) {
     for (size_t i = 0; i < count; i++) {
         char temp[1024];
@@ -401,6 +532,19 @@ void ph_interface_train(void *state, const Sample *samples, size_t count) {
     }
 }
 
+/*
+ * ph_interface_predict()
+ *
+ * Predicts whether a new sample is anomalous by running it through the 
+ * Page-Hinkley state update logic.
+ *
+ * Parameters:
+ *   state  - Opaque pointer to the PageHinkleyCtx.
+ *   sample - The incoming sample.
+ *
+ * Return:
+ *   Prediction struct containing the score and binary prediction label.
+ */
 Prediction ph_interface_predict(void *state, const Sample *sample) {
     Prediction p = {0, 0.0f};
     char temp[1024];
@@ -428,6 +572,17 @@ Prediction ph_interface_predict(void *state, const Sample *sample) {
     return p;
 }
 
+/*
+ * ph_interface_cleanup()
+ *
+ * Framework compliant cleanup function. Calls page_hinkley_destroy.
+ *
+ * Parameters:
+ *   state - Opaque pointer to the PageHinkleyCtx.
+ *
+ * Return:
+ *   None
+ */
 void ph_interface_cleanup(void *state) {
     page_hinkley_destroy(state);
 }

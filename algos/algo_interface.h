@@ -1,28 +1,50 @@
+/******************************************************************************
+ * File: algo_interface.h
+ *
+ * Purpose:
+ * Defines the common polymorphic interface (`algo_interface_t`) that 
+ * every anomaly detection algorithm must implement. This enables the
+ * benchmarking suite to dynamically load, initialize, train, predict, 
+ * and cleanup algorithms without knowing their internal state.
+ ******************************************************************************/
 #ifndef ALGO_INTERFACE_H
 #define ALGO_INTERFACE_H
 
 #include "../config.h"
 #include <stddef.h>
 
+/*=========================================================
+                Algorithm Interface
+=========================================================*/
+
 /*
- * Abstract interface that every algorithm must implement.
+ * algo_interface_t
+ *
+ * Defines the function pointers required to integrate an algorithm
+ * into the testing framework.
+ *
+ * Members:
+ *   name    - Null-terminated string representing the algorithm's display name.
+ *   init    - Factory function to allocate and configure the algorithm's state.
+ *             Takes the global AlgorithmConfig and Dataset schema as arguments.
+ *             Returns an opaque pointer (void*) to the algorithm instance.
+ *   train   - Batch processing function to fit the model to historical data.
+ *             Accepts the opaque model pointer, array of Samples, and sample count.
+ *   predict - Online inference function. Takes a single Sample and returns
+ *             a Prediction struct (raw anomaly score + binary classification).
+ *   cleanup - Destructor to free any memory allocated during init() or train().
  */
 typedef struct {
-    /* Descriptive name */
     const char *name;
-    
-    /* Initialize the algorithm model and return a pointer to the state */
     void* (*init)(const AlgorithmConfig *config, schema_t schema);
-    
-    /* Train the model on the given dataset */
     void (*train)(void *model, const Sample *samples, size_t count);
-    
-    /* Predict a single sample. Returns a Prediction struct. */
     Prediction (*predict)(void *model, const Sample *sample);
-    
-    /* Cleanup and free the model */
     void (*cleanup)(void *model);
 } algo_interface_t;
+
+/*=========================================================
+                Exported Algorithms
+=========================================================*/
 
 extern const algo_interface_t algo_euclidean;
 extern const algo_interface_t algo_manhattan;

@@ -1,6 +1,42 @@
+/******************************************************************************
+ * File: metrics.c
+ *
+ * Purpose:
+ * Implements the evaluation logic to compute statistical performance
+ * metrics. It compares an array of predicted outputs against the ground 
+ * truth labels to populate a confusion matrix and derive composite scores.
+ ******************************************************************************/
 #include "metrics.h"
 #include <math.h>
 
+/*=========================================================
+                Metrics Computation
+=========================================================*/
+
+/*
+ * compute_metrics()
+ *
+ * Iterates through predictions and true labels to compute:
+ *   - Confusion Matrix (TP, FP, TN, FN)
+ *   - Accuracy: Overall correct predictions / total predictions.
+ *   - Precision: Correct anomaly predictions / total anomaly predictions.
+ *   - Recall (Sensitivity): Correct anomaly predictions / actual anomalies.
+ *   - F1-Score: Harmonic mean of precision and recall.
+ *   - Specificity (True Negative Rate): Correct normal predictions / actual normal.
+ *   - False Alarm Rate: Incorrect anomaly predictions / actual normal.
+ *   - Balanced Accuracy: (Recall + Specificity) / 2.0.
+ *
+ * It also simulates "Detection Delay" by tracking how many samples pass
+ * between the start of an actual anomaly and the first correct prediction.
+ *
+ * Parameters:
+ *   preds   - Array of Prediction structs.
+ *   samples - Array of true Sample structs.
+ *   count   - Number of elements.
+ *
+ * Return:
+ *   Metrics struct containing the calculated results.
+ */
 Metrics compute_metrics(Prediction *preds, Sample *samples, size_t count) {
     Metrics m = {0};
     

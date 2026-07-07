@@ -1,3 +1,9 @@
+/******************************************************************************
+ * File: timer.c
+ *
+ * Purpose:
+ * Implements the cross-platform timing utilities defined in timer.h.
+ ******************************************************************************/
 #include "timer.h"
 #include <time.h>
 
@@ -11,12 +17,31 @@
 #define TIME_UTC 1
 #endif
 
+/*
+ * get_time_ms()
+ *
+ * Retrieves the current UTC system time with millisecond precision
+ * using the standard C11 timespec_get() function.
+ *
+ * Return:
+ *   Elapsed system time in milliseconds.
+ */
 double get_time_ms(void) {
     struct timespec ts;
     timespec_get(&ts, TIME_UTC);
     return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1000000.0;
 }
 
+/*
+ * get_cpu_cycles()
+ *
+ * Calls the compiler-intrinsic hardware Time Stamp Counter (TSC).
+ * This provides extremely low-overhead, high-resolution cycle counts
+ * for micro-benchmarking algorithms.
+ *
+ * Return:
+ *   Current TSC value.
+ */
 uint64_t get_cpu_cycles(void) {
 #ifdef _WIN32
     return __rdtsc();

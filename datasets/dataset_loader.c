@@ -1,3 +1,12 @@
+/******************************************************************************
+ * File: dataset_loader.c
+ *
+ * Purpose:
+ * Implements CSV parsing and dataset loading logic. Includes automatic
+ * schema inference based on column headers and mapping of heterogeneous
+ * dataset columns into the standard 12-feature array expected by the 
+ * anomaly detection algorithms.
+ ******************************************************************************/
 #include "dataset_loader.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,7 +16,23 @@
 #define MAX_LINE_LEN 4096
 #define MAX_COLS 128
 #define EPS 1e-6f
+/*=========================================================
+                Parsing Utilities
+=========================================================*/
 
+/*
+ * parse_label()
+ *
+ * Converts a string label to a binary anomalous indicator.
+ * "benign" (case-insensitive) translates to 0. Anything else (e.g., "malicious", "attack")
+ * translates to 1 (anomalous).
+ *
+ * Parameters:
+ *   str - Null-terminated label string from the CSV.
+ *
+ * Return:
+ *   0 if benign, 1 if anomalous.
+ */
 static uint8_t parse_label(const char *str) {
     while (*str && isspace((unsigned char)*str)) str++;
     const char *benign = "benign";
@@ -16,13 +41,34 @@ static uint8_t parse_label(const char *str) {
     }
     return 0;
 }
-
+/*
+ * parse_float()
+ *
+ * Safely parses a string into a float, stripping leading whitespace.
+ * Handles missing values (e.g., '-') by returning 0.0f.
+ *
+ * Parameters:
+ *   str - Null-terminated string from the CSV column.
+ *
+ * Return:
+ *   The parsed float value, or 0.0f if empty/invalid.
+ */
 static float parse_float(const char *str) {
     while (*str && isspace((unsigned char)*str)) str++;
     if (!str || *str == '-' || *str == '\0') return 0.0f;
     return (float)atof(str);
 }
-
+/*
+ * trim_whitespace()
+ *
+ * Removes leading and trailing whitespace from a string in-place.
+ *
+ * Parameters:
+ *   str - Pointer to the string to trim. Modifies the memory directly.
+ *
+ * Return:
+ *   None
+ */
 static void trim_whitespace(char *str) {
     char *end;
     char *start = str;
@@ -33,7 +79,31 @@ static void trim_whitespace(char *str) {
     while(end > str && isspace((unsigned char)*end)) end--;
     end[1] = '\0';
 }
+/*=========================================================
+                Dataset Loading
+=========================================================*/
 
+/*
+ * load_dataset()
+ *
+ * Performs a two-pass load of the CSV file:
+ *   1. Reads headers to infer schema (Flow vs Timeseries), maps indices,
+ *      and counts the number of valid data rows to allocate memory.
+ *   2. Allocates a contiguous block of Sample structs, then reads the data,
+ *      converts strings to floats, and normalizes into the `Sample.x` array.
+ *
+ * Timeseries Schema Normalization:
+ *   Timeseries data often has raw packet/byte counts. This function synthesizes
+ *   rate-based features (e.g., byte_rate, pkt_rate, avg_pkt_size) to align
+ *   with the generic feature space expected by algorithms.
+ *
+ * Parameters:
+ *   filepath     - Path to the CSV file.
+ *   num_features - Number of features to map.
+ *
+ * Return:
+ *   Populated Dataset struct. If a failure occurs, ds.samples will be NULL.
+ */
 Dataset load_dataset(const char *filepath, size_t num_features) {
     Dataset ds;
     ds.samples = NULL;
@@ -233,7 +303,18 @@ Dataset load_dataset(const char *filepath, size_t num_features) {
     ds.count = curr_row;
     return ds;
 }
-
+/*
+ * free_dataset()
+ *
+ * Safely deallocates the dynamically allocated sample array and resets
+ * the dataset struct to zero-state to prevent dangling pointers.
+ *
+ * Parameters:
+ *   dataset - Pointer to the dataset to clean up.
+ *
+ * Return:
+ *   None
+ */
 void free_dataset(Dataset *dataset) {
     if (dataset && dataset->samples) {
         free(dataset->samples);

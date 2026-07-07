@@ -1,11 +1,36 @@
+/******************************************************************************
+ * File: benchmark.c
+ *
+ * Purpose:
+ * Implements resource tracking and the core benchmarking pipeline.
+ * Simulates a realistic data flow by executing training and prediction
+ * phases separately, capturing timing, CPU cycles, and heap memory
+ * usage. Also contains automatic threshold tuning logic.
+ ******************************************************************************/
 #include "benchmark.h"
 #include "../utils/timer.h"
 #include "../metrics/metrics.h"
 #include <stdio.h>
 #include <stdlib.h>
 
+/*=========================================================
+                Memory Tracking
+=========================================================*/
+
 size_t g_allocated_memory = 0;
 
+/*
+ * track_malloc()
+ *
+ * Wraps malloc() to track total allocated heap memory.
+ * Caller owns the returned pointer and must free it via track_free().
+ *
+ * Parameters:
+ *   size - Number of bytes to allocate.
+ *
+ * Return:
+ *   Pointer to the allocated memory, or NULL if allocation fails.
+ */
 void* track_malloc(size_t size) {
     void* ptr = malloc(size);
     if (ptr) {
@@ -14,6 +39,19 @@ void* track_malloc(size_t size) {
     return ptr;
 }
 
+/*
+ * track_calloc()
+ *
+ * Wraps calloc() to track total allocated heap memory and zero-initialize it.
+ * Caller owns the returned pointer and must free it via track_free().
+ *
+ * Parameters:
+ *   num  - Number of elements.
+ *   size - Size of each element in bytes.
+ *
+ * Return:
+ *   Pointer to the zero-initialized allocated memory, or NULL if it fails.
+ */
 void* track_calloc(size_t num, size_t size) {
     void* ptr = calloc(num, size);
     if (ptr) {
@@ -22,6 +60,18 @@ void* track_calloc(size_t num, size_t size) {
     return ptr;
 }
 
+/*
+ * track_free()
+ *
+ * Wraps free() to safely decrement the total allocated memory counter.
+ *
+ * Parameters:
+ *   ptr  - Pointer to the memory block to free.
+ *   size - Original size of the memory block in bytes.
+ *
+ * Return:
+ *   None
+ */
 void track_free(void* ptr, size_t size) {
     if (ptr) {
         if (g_allocated_memory >= size) {
@@ -33,6 +83,25 @@ void track_free(void* ptr, size_t size) {
     }
 }
 
+/*=========================================================
+                Algorithm Benchmarking
+=========================================================*/
+
+/*
+ * tune_threshold()
+ *
+ * Explores a linear space of possible threshold values to find the one
+ * that maximizes the F1-score for the test set. Useful for algorithms
+ * that output raw scores instead of normalized probabilities.
+ *
+ * Parameters:
+ *   preds   - Array of initial Prediction objects.
+ *   samples - Array of test Sample objects (ground truth).
+ *   count   - Number of elements in the arrays.
+ *
+ * Return:
+ *   The threshold value that achieves the best F1-score.
+ */
 static float tune_threshold(const Prediction *preds, const Sample *samples, size_t count) {
     if (count == 0) return 0.0f;
     float min_score = preds[0].score;
@@ -72,6 +141,29 @@ static float tune_threshold(const Prediction *preds, const Sample *samples, size
     return best_thresh;
 }
 
+/*
+ * run_benchmark()
+ *
+ * Algorithm Flow:
+ *   1. Split the provided dataset into 80% training and 20% testing subsets.
+ *   2. Invoke `algo->init()` to instantiate the model and measure memory overhead.
+ *   3. Invoke `algo->train()` on the training subset, measuring execution time.
+ *   4. Invoke `algo->predict()` on each sample in the test subset sequentially,
+ *      measuring CPU cycle consumption and latency per sample.
+ *   5. Clean up model memory via `algo->cleanup()`.
+ *   6. Auto-tune the decision threshold on the test set predictions to maximize
+ *      F1-score. If tuning yields a better F1-score, update predictions.
+ *   7. Calculate and populate final execution metrics and statistical metrics.
+ *
+ * Parameters:
+ *   algo        - Pointer to the algorithm interface to execute.
+ *   config      - Hyperparameter configuration union.
+ *   dataset     - Full dataset to evaluate against.
+ *   out_metrics - Pointer to the Metrics struct to populate.
+ *
+ * Return:
+ *   BenchmarkResult containing resource, timing, and latency benchmarks.
+ */
 BenchmarkResult run_benchmark(const algo_interface_t *algo, 
                               const AlgorithmConfig *config,
                               const Dataset *dataset, 

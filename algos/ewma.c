@@ -1,9 +1,36 @@
+/******************************************************************************
+ * File: ewma.c
+ *
+ * Purpose:
+ * Implements the EWMA anomaly detection algorithm.
+ * Calculates an adaptive mean and variance. The anomaly score is the z-score 
+ * of the incoming sample against this distribution. To prevent the model from 
+ * adapting to anomalies (model poisoning), the running statistics are not 
+ * updated when an anomaly is flagged (Robust baseline).
+ ******************************************************************************/
 #include "ewma.h"
 #include <stdlib.h>
 #include <math.h>
 
 extern size_t g_allocated_memory;
 
+/*=========================================================
+                Algorithm Lifecycle
+=========================================================*/
+
+/*
+ * init()
+ *
+ * Allocates and initializes the EWMA state, loading the smoothing factor (alpha)
+ * and the threshold limit (k) from the configuration.
+ *
+ * Parameters:
+ *   config - Hyperparameter configuration.
+ *   schema - Unused.
+ *
+ * Return:
+ *   Opaque pointer to the allocated ewma_model_t.
+ */
 static void* init(const AlgorithmConfig *config, schema_t schema) {
     (void)schema;
     ewma_model_t *e = (ewma_model_t *)calloc(1, sizeof(ewma_model_t));
@@ -21,6 +48,20 @@ static void* init(const AlgorithmConfig *config, schema_t schema) {
     return e;
 }
 
+/*
+ * update_model()
+ *
+ * Updates the running mean and variance using the new sample.
+ * If the sample triggers an alarm (z-score > k), the model skips updating
+ * the mean and variance to remain robust against outlier poisoning.
+ *
+ * Parameters:
+ *   e - Pointer to the active EWMA model.
+ *   s - The new sample.
+ *
+ * Return:
+ *   None
+ */
 static void update_model(ewma_model_t *e, const Sample *s) {
     double sum = 0.0;
     for (int i = 0; i < MAX_FEATURES; i++) {
@@ -58,6 +99,20 @@ static void update_model(ewma_model_t *e, const Sample *s) {
     e->n++;
 }
 
+/*
+ * train()
+ *
+ * Warm-starts the algorithm by sequentially feeding the historical dataset
+ * into the update logic.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the EWMA model.
+ *   samples   - Array of historical samples.
+ *   count     - Number of samples.
+ *
+ * Return:
+ *   None
+ */
 static void train(void *model_ptr, const Sample *samples, size_t count) {
     if (!model_ptr || !samples || count == 0) return;
     ewma_model_t *model = (ewma_model_t*)model_ptr;
@@ -66,6 +121,18 @@ static void train(void *model_ptr, const Sample *samples, size_t count) {
     }
 }
 
+/*
+ * predict()
+ *
+ * Generates an anomaly score (z-score) for the incoming sample.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the EWMA model.
+ *   s         - The new sample.
+ *
+ * Return:
+ *   Prediction struct containing the score.
+ */
 static Prediction predict(void *model_ptr, const Sample *s) {
     Prediction p = {0, 0.0f};
     if (!model_ptr || !s) return p;
@@ -77,6 +144,17 @@ static Prediction predict(void *model_ptr, const Sample *s) {
     return p;
 }
 
+/*
+ * cleanup()
+ *
+ * Deallocates the model and manages global memory accounting.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the EWMA model.
+ *
+ * Return:
+ *   None
+ */
 static void cleanup(void *model_ptr) {
     if (model_ptr) {
         if (g_allocated_memory >= sizeof(ewma_model_t)) {

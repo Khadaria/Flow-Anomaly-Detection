@@ -1,10 +1,12 @@
-/*
- * rrcf.h
+/******************************************************************************
+ * File: rrcf.h
  *
- * Author: Vanshika Vishnawat
- * Description:
- *   Robust Random Cut Forest (RRCF) public interface for the framework.
- */
+ * Purpose:
+ * Header file for the Robust Random Cut Forest (RRCF) anomaly detection algorithm.
+ * Defines the public interface, parameter structures, schema mappings, and 
+ * context wrappers for maintaining an ensemble of randomized trees across 
+ * continuous data streams (Flow or Time-Series).
+ ******************************************************************************/
 
 #ifndef RRCF_H
 #define RRCF_H
@@ -42,6 +44,10 @@ float param_get(const ParamList *p, const char *key, float def);
 extern "C" {
 #endif
 
+/*=========================================================
+                Schema Column Mappings
+=========================================================*/
+
 /* Flow dataset columns */
 #define RRCF_FLOW_COL_FLOW_DURATION    1
 #define RRCF_FLOW_COL_TOTAL_FWD_PKTS   2
@@ -64,6 +70,22 @@ extern "C" {
 #define RRCF_TS_COL_RESP_PKTS         18
 #define RRCF_TS_COL_LABEL             21
 
+/*=========================================================
+                Algorithm Configurations
+=========================================================*/
+
+/*
+ * RRCFParams
+ *
+ * Configuration parameters for the Flow dataset.
+ *
+ * Members:
+ *   num_trees      - The number of random cut trees in the ensemble.
+ *   threshold_high - High anomaly score threshold (strong anomaly signal).
+ *   threshold_low  - Low anomaly score threshold (weak anomaly signal).
+ *   anomaly_window - Number of recent anomalies needed to trigger a detection.
+ *   debug_rows     - Number of initial rows to print debug output.
+ */
 typedef struct {
     int    num_trees;
     double threshold_high;
@@ -72,12 +94,31 @@ typedef struct {
     int    debug_rows;
 } RRCFParams;
 
+/*
+ * RRCFAltParams
+ *
+ * Configuration parameters for the Time-Series dataset.
+ *
+ * Members:
+ *   num_trees  - The number of random cut trees in the ensemble.
+ *   threshold  - Anomaly score threshold.
+ *   debug_rows - Number of initial rows to print debug output.
+ */
 typedef struct {
     int    num_trees;
     double threshold;
     int    debug_rows;
 } RRCFAltParams;
 
+/*=========================================================
+                Result and Row State
+=========================================================*/
+
+/*
+ * RRCFResult
+ *
+ * Tracks evaluation metrics and profiling info.
+ */
 typedef struct {
     int    rows_processed;
     int    anomalies;
@@ -90,6 +131,11 @@ typedef struct {
     size_t memory_kb;
 } RRCFResult;
 
+/*
+ * RRCFTimeSeriesRow
+ *
+ * Parsed feature state for a single Time-Series row.
+ */
 typedef struct {
     double duration;
     double orig_bytes;
@@ -103,6 +149,15 @@ typedef struct {
     double anomaly_score;
 } RRCFTimeSeriesRow;
 
+/*=========================================================
+                Framework Plugin Interface
+=========================================================*/
+
+/*
+ * RRCFCtx
+ *
+ * State context maintained across iterations.
+ */
 typedef struct {
     RunMode      mode;
     RRCFParams   flow_params;

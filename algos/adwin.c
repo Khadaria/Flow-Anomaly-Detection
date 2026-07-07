@@ -1,12 +1,64 @@
+/******************************************************************************
+ * File: adwin.c
+ *
+ * Purpose:
+ * Implements the ADWIN concept drift detection algorithm.
+ * Dynamically partitions a sliding window of historical data into two
+ * sub-windows and tests the null hypothesis that their means are equal.
+ * If the difference exceeds the calculated Hoeffding bound (epsilon),
+ * a drift is flagged.
+ *
+ * Algorithm Flow:
+ * 1. Read sample and compute its feature mean.
+ * 2. Append mean to a circular buffer window.
+ * 3. Split the window at multiple cut-points.
+ * 4. For each split, compute the mean of the left and right sub-windows.
+ * 5. Compute the Hoeffding bound based on window size and confidence delta.
+ * 6. If the absolute difference between means > Hoeffding bound, report drift.
+ ******************************************************************************/
 #include "adwin.h"
 #include <stdlib.h>
 #include <math.h>
 
 extern size_t g_allocated_memory;
 
+/*=========================================================
+                Utility Functions
+=========================================================*/
+
+/*
+ * adwin_get_at()
+ *
+ * Helper function to read from the circular window buffer treating it
+ * as a flat linear array starting from the oldest element.
+ *
+ * Parameters:
+ *   a   - Pointer to the ADWIN model.
+ *   idx - Logical index (0 = oldest element, size-1 = newest element).
+ *
+ * Return:
+ *   The stored double value at the requested index.
+ */
 static double adwin_get_at(const adwin_model_t *a, int idx) {
     return a->window[(a->head + idx) % ADWIN_MAX_WINDOW];
 }
+
+/*=========================================================
+                Algorithm Lifecycle
+=========================================================*/
+
+/*
+ * init()
+ *
+ * Allocates and initializes the ADWIN model state.
+ *
+ * Parameters:
+ *   config - Hyperparameter configuration (uses config->adwin.delta).
+ *   schema - The dataset schema (unused by ADWIN).
+ *
+ * Return:
+ *   Pointer to the initialized adwin_model_t, or NULL on failure.
+ */
 
 static void* init(const AlgorithmConfig *config, schema_t schema) {
     (void)schema;
@@ -22,6 +74,23 @@ static void* init(const AlgorithmConfig *config, schema_t schema) {
     return model;
 }
 
+/*
+ * update_model()
+ *
+ * Core ADWIN logic. Updates the sliding window and tests for drift.
+ *
+ * Math (Hoeffding Bound):
+ *   eps = sqrt( (1 / 2m) * ln(4n / delta) )
+ *   where m = harmonic mean of the two sub-window sizes (n0 * n1) / (n0 + n1)
+ *         n = total samples seen
+ *
+ * Parameters:
+ *   model - Pointer to the ADWIN model state.
+ *   s     - New sample to ingest.
+ *
+ * Return:
+ *   None (Updates model->last_score internally).
+ */
 static void update_model(adwin_model_t *model, const Sample *s) {
     double sum = 0.0;
     for (int i = 0; i < MAX_FEATURES; i++) {
@@ -66,6 +135,19 @@ static void update_model(adwin_model_t *model, const Sample *s) {
     }
 }
 
+/*
+ * train()
+ *
+ * Warm-starts the ADWIN algorithm by processing the historical dataset.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the ADWIN model.
+ *   samples   - Array of historical samples.
+ *   count     - Number of samples in the array.
+ *
+ * Return:
+ *   None
+ */
 static void train(void *model_ptr, const Sample *samples, size_t count) {
     if (!model_ptr || !samples || count == 0) return;
     adwin_model_t *model = (adwin_model_t*)model_ptr;
@@ -74,6 +156,18 @@ static void train(void *model_ptr, const Sample *samples, size_t count) {
     }
 }
 
+/*
+ * predict()
+ *
+ * Updates the ADWIN window with a new sample and computes the drift ratio.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the ADWIN model.
+ *   s         - The new sample to process.
+ *
+ * Return:
+ *   Prediction struct with the maximum calculated drift ratio as the score.
+ */
 static Prediction predict(void *model_ptr, const Sample *s) {
     Prediction p = {0, 0.0f};
     if (!model_ptr || !s) return p;
@@ -86,6 +180,17 @@ static Prediction predict(void *model_ptr, const Sample *s) {
     return p;
 }
 
+/*
+ * cleanup()
+ *
+ * Frees memory allocated by init() and updates the global tracking counter.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the ADWIN model.
+ *
+ * Return:
+ *   None
+ */
 static void cleanup(void *model_ptr) {
     if (model_ptr) {
         if (g_allocated_memory >= sizeof(adwin_model_t)) {

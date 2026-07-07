@@ -1,9 +1,34 @@
+/******************************************************************************
+ * File: reservoir.c
+ *
+ * Purpose:
+ * Implements Reservoir Sampling for anomaly detection.
+ * Maintains an online running sum and sum of squares for each feature 
+ * within the sampled reservoir. The anomaly score for a new sample is 
+ * defined as the maximum Z-score (standardized deviation from the mean) 
+ * across all features, updated continuously.
+ ******************************************************************************/
 #include "reservoir.h"
 #include <stdlib.h>
 #include <math.h>
 
 extern size_t g_allocated_memory;
 
+/*=========================================================
+                Internal Utilities
+=========================================================*/
+
+/*
+ * rand_below()
+ *
+ * Generates an unbiased random 32-bit integer in the range [0, n).
+ *
+ * Parameters:
+ *   n - The upper bound (exclusive).
+ *
+ * Return:
+ *   Random integer modulo n.
+ */
 static uint32_t rand_below(uint32_t n) {
     if (n == 0) return 0;
     uint32_t limit = (RAND_MAX / n) * n;
@@ -14,6 +39,23 @@ static uint32_t rand_below(uint32_t n) {
     return r % n;
 }
 
+/*=========================================================
+                Algorithm Lifecycle
+=========================================================*/
+
+/*
+ * init()
+ *
+ * Allocates and initializes the Reservoir model. Sets up the configured 
+ * reservoir capacity (k) and zeroes out the tracking statistics.
+ *
+ * Parameters:
+ *   config - Hyperparameters (k).
+ *   schema - Unused.
+ *
+ * Return:
+ *   Opaque pointer to the allocated reservoir_model_t.
+ */
 static void* init(const AlgorithmConfig *config, schema_t schema) {
     (void)schema;
     reservoir_model_t *model = (reservoir_model_t*)malloc(sizeof(reservoir_model_t));
@@ -33,6 +75,22 @@ static void* init(const AlgorithmConfig *config, schema_t schema) {
     return model;
 }
 
+/*
+ * update_model()
+ *
+ * Implements Algorithm R for each feature in the incoming sample.
+ * If the reservoir is not full, the value is appended. If full, a random 
+ * index is chosen based on the total elements seen. If the index falls 
+ * within the reservoir capacity, the old value is replaced. 
+ * Also maintains the running sum and sum of squares for the active reservoir.
+ *
+ * Parameters:
+ *   model - Pointer to the internal model state.
+ *   s     - Incoming sample to incorporate.
+ *
+ * Return:
+ *   None
+ */
 static void update_model(reservoir_model_t *model, const Sample *s) {
     for (int fidx = 0; fidx < MAX_FEATURES; fidx++) {
         double v = s->x[fidx];
@@ -56,6 +114,19 @@ static void update_model(reservoir_model_t *model, const Sample *s) {
     }
 }
 
+/*
+ * train()
+ *
+ * Processes historical data to populate the initial reservoir states.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the Reservoir model.
+ *   samples   - Array of historical samples.
+ *   count     - Number of samples.
+ *
+ * Return:
+ *   None
+ */
 static void train(void *model_ptr, const Sample *samples, size_t count) {
     if (!model_ptr || !samples || count == 0) return;
     reservoir_model_t *model = (reservoir_model_t*)model_ptr;
@@ -64,6 +135,21 @@ static void train(void *model_ptr, const Sample *samples, size_t count) {
     }
 }
 
+/*
+ * predict()
+ *
+ * Evaluates a new sample by computing the Z-score for each feature against 
+ * the sampled distribution maintained in the reservoir. The final anomaly 
+ * score is the maximum Z-score across all features. Then, updates the 
+ * reservoir inline with the new sample.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the Reservoir model.
+ *   s         - The new sample to score.
+ *
+ * Return:
+ *   Prediction struct containing the max Z-score.
+ */
 static Prediction predict(void *model_ptr, const Sample *s) {
     Prediction p = {0, 0.0f};
     if (!model_ptr || !s) return p;
@@ -95,6 +181,17 @@ static Prediction predict(void *model_ptr, const Sample *s) {
     return p;
 }
 
+/*
+ * cleanup()
+ *
+ * Frees the memory allocated for the Reservoir model.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the Reservoir model.
+ *
+ * Return:
+ *   None
+ */
 static void cleanup(void *model_ptr) {
     if (model_ptr) {
         if (g_allocated_memory >= sizeof(reservoir_model_t)) {

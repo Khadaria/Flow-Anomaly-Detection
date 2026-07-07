@@ -1,17 +1,12 @@
-/*
- * page_hinkley.h
+/******************************************************************************
+ * File: page_hinkley.h
  *
- * Author: Vanshika Vishnawat
- * Description:
- *   Public interface for the Page-Hinkley plugin. This module supports two
- *   dataset modes:
- *     - MODE_FLOW: CICIDS flow dataset
- *     - MODE_TS:   time-series dataset
- *
- *   The header exposes parameter structs, column indexes, state helpers,
- *   feature extraction helpers, drift detection helpers, and the plugin
- *   interface expected by the framework.
- */
+ * Purpose:
+ * Header file for the Page-Hinkley concept drift detection algorithm.
+ * Defines configuration structures, state wrappers, and column indices 
+ * for analyzing continuous data streams (Flow or Time-Series) to detect 
+ * sudden changes in the statistical mean.
+ ******************************************************************************/
 
 #ifndef PAGE_HINKLEY_H
 #define PAGE_HINKLEY_H
@@ -44,9 +39,9 @@ float param_get(const ParamList *p, const char *key, float def);
 #endif
 #include <time.h>
 
-/* ================================================================
- * Column indexes
- * ================================================================ */
+/*=========================================================
+                Schema Column Mappings
+=========================================================*/
 
 /* Flow dataset (CICIDS) */
 #define PH_FLOW_COL_TOTAL_FWD_PKTS      2
@@ -70,17 +65,26 @@ float param_get(const ParamList *p, const char *key, float def);
 #define PH_TS_COL_RESP_PKTS           18
 #define PH_TS_COL_LABEL               21
 
-/* ================================================================
- * Defaults
- * ================================================================ */
+/*=========================================================
+                Defaults
+=========================================================*/
 #define PH_DEFAULT_DEBUG_ROWS          10
 
-/* ================================================================
- * Parameter structures
- * ================================================================ */
+/*=========================================================
+                Algorithm Configurations
+=========================================================*/
 
-/**
- * @brief Parameters for the flow-based Page-Hinkley detector.
+/*
+ * PageHinkleyParams
+ *
+ * Parameters for the flow-based Page-Hinkley detector.
+ *
+ * Members:
+ *   min_instances - Burn-in period before checking for drift.
+ *   threshold     - The lambda threshold to trigger a drift detection.
+ *   alpha         - Decay factor for the running mean.
+ *   delta         - Tolerable drift change limit.
+ *   debug_rows    - Number of initial rows to print debug output.
  */
 typedef struct {
     int    min_instances;
@@ -90,8 +94,18 @@ typedef struct {
     int    debug_rows;
 } PageHinkleyParams;
 
-/**
- * @brief Parameters for the time-series Page-Hinkley detector.
+/*
+ * PageHinkleySimpleParams
+ *
+ * Parameters for the time-series Page-Hinkley detector.
+ *
+ * Members:
+ *   min_instances - Burn-in period before checking for drift.
+ *   threshold     - The lambda threshold to trigger a drift detection.
+ *   delta         - Tolerable drift change limit.
+ *   alpha         - Decay factor for the running mean.
+ *   attack_window - Number of subsequent samples to flag as anomalous after drift is detected.
+ *   debug_rows    - Number of initial rows to print debug output.
  */
 typedef struct {
     int    min_instances;
@@ -102,9 +116,9 @@ typedef struct {
     int    debug_rows;
 } PageHinkleySimpleParams;
 
-/* ================================================================
- * Public API
- * ================================================================ */
+/*=========================================================
+                Public API
+=========================================================*/
 
 /* Parameter helpers */
 
@@ -325,10 +339,15 @@ void run_page_hinkley_with_params(PageHinkleyParams params);
 void run_page_hinkley_simple(void);
 void run_page_hinkley_simple_with_params(PageHinkleySimpleParams params);
 
-/* ================================================================
- * Framework Plugin Interface
- * ================================================================ */
+/*=========================================================
+                Framework Plugin Interface
+=========================================================*/
 
+/*
+ * PageHinkleyCtx
+ *
+ * State context maintained across iterations.
+ */
 typedef struct
 {
     RunMode mode;

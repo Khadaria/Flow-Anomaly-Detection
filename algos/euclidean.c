@@ -1,14 +1,54 @@
+/******************************************************************************
+ * File: euclidean.c
+ *
+ * Purpose:
+ * Implements the Euclidean Distance algorithm for anomaly detection.
+ * During the training phase, it calculates the centroid (mean feature vector)
+ * of the historical data. During inference, it computes the L2 distance 
+ * between the new sample and the centroid, using the distance as the score.
+ ******************************************************************************/
 #include "euclidean.h"
 #include "../benchmark/benchmark.h"
 #include <math.h>
 #include <stdlib.h>
 
+/*=========================================================
+                Algorithm State
+=========================================================*/
+
+/*
+ * euclidean_model_t
+ *
+ * Internal state for the Euclidean model.
+ *
+ * Members:
+ *   mu           - Array storing the mean (centroid) for each feature.
+ *   num_features - Number of features being tracked.
+ *   threshold    - Cutoff distance above which a sample is deemed anomalous.
+ */
 typedef struct {
     float mu[MAX_FEATURES];
     size_t num_features;
     float threshold;
 } euclidean_model_t;
 
+/*=========================================================
+                Algorithm Lifecycle
+=========================================================*/
+
+/*
+ * init()
+ *
+ * Allocates the Euclidean model state and initializes the centroid array
+ * to zeros.
+ *
+ * Parameters:
+ *   config - Hyperparameters (euclid.threshold).
+ *   schema - Unused.
+ *
+ * Return:
+ *   Opaque pointer to the allocated euclidean_model_t.
+ */
 static void* init(const AlgorithmConfig *config, schema_t schema) {
     (void)schema;
     // We allocate memory for the model.
@@ -26,6 +66,20 @@ static void* init(const AlgorithmConfig *config, schema_t schema) {
     return model;
 }
 
+/*
+ * train()
+ *
+ * Computes the geometric centroid (mean) of the training dataset.
+ * It sums all feature vectors and divides by the sample count.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the Euclidean model.
+ *   samples   - Array of historical training samples.
+ *   count     - Number of samples.
+ *
+ * Return:
+ *   None
+ */
 static void train(void *model_ptr, const Sample *samples, size_t count) {
     if (!model_ptr || !samples || count == 0) return;
     
@@ -50,6 +104,19 @@ static void train(void *model_ptr, const Sample *samples, size_t count) {
     }
 }
 
+/*
+ * predict()
+ *
+ * Calculates the Euclidean (L2) distance between an incoming sample
+ * and the learned centroid.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the Euclidean model.
+ *   s         - The new sample to score.
+ *
+ * Return:
+ *   Prediction struct where the score is the L2 distance.
+ */
 static Prediction predict(void *model_ptr, const Sample *s) {
     Prediction p = {0, 0.0f};
     if (!model_ptr || !s) return p;
@@ -67,6 +134,17 @@ static Prediction predict(void *model_ptr, const Sample *s) {
     return p;
 }
 
+/*
+ * cleanup()
+ *
+ * Frees the memory allocated for the model.
+ *
+ * Parameters:
+ *   model_ptr - Opaque pointer to the Euclidean model.
+ *
+ * Return:
+ *   None
+ */
 static void cleanup(void *model_ptr) {
     if (model_ptr) {
         track_free(model_ptr, sizeof(euclidean_model_t));
