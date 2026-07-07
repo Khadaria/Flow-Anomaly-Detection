@@ -1,0 +1,97 @@
+#include "ewma.h"
+#include <stdlib.h>
+#include <math.h>
+
+extern size_t g_allocated_memory;
+
+static void* init(const AlgorithmConfig *config, schema_t schema) {
+    (void)schema;
+    ewma_model_t *e = (ewma_model_t *)calloc(1, sizeof(ewma_model_t));
+    if (!e) return NULL;
+
+    e->alpha = config ? config->ewma.alpha : 0.0;
+    e->k = config ? config->ewma.k : 0.0;
+    
+    if (e->alpha <= 0.0 || e->alpha > 1.0)
+        e->alpha = EWMA_DEFAULT_ALPHA;
+    if (e->k <= 0.0)
+        e->k = EWMA_DEFAULT_K;
+
+    g_allocated_memory += sizeof(ewma_model_t);
+    return e;
+}
+
+static void update_model(ewma_model_t *e, const Sample *s) {
+    double sum = 0.0;
+    for (int i = 0; i < MAX_FEATURES; i++) {
+        sum += s->x[i];
+    }
+    double mean_feat = sum / MAX_FEATURES;
+
+    if (e->n == 0) {
+        e->mean = mean_feat;
+        e->variance = EWMA_MIN_VAR;
+        e->last_score = 0.0f;
+        e->n = 1;
+        return;
+    }
+
+    double diff = mean_feat - e->mean;
+    double sigma = sqrt(e->variance > EWMA_MIN_VAR ? e->variance : EWMA_MIN_VAR);
+    if (sigma < EWMA_MIN_SIGMA)
+        sigma = EWMA_MIN_SIGMA;
+
+    double z = fabs(diff) / sigma;
+    e->last_score = (float)z;
+    int alarm = (z > e->k) ? 1 : 0;
+
+    /* Robust baseline: skip mean/var adaptation when alarmed. */
+    if (!alarm) {
+        double old_mean = e->mean;
+        e->mean = e->alpha * mean_feat + (1.0 - e->alpha) * e->mean;
+        e->variance = e->alpha * (mean_feat - old_mean) * (mean_feat - old_mean)
+                    + (1.0 - e->alpha) * e->variance;
+        if (e->variance < EWMA_MIN_VAR)
+            e->variance = EWMA_MIN_VAR;
+    }
+
+    e->n++;
+}
+
+static void train(void *model_ptr, const Sample *samples, size_t count) {
+    if (!model_ptr || !samples || count == 0) return;
+    ewma_model_t *model = (ewma_model_t*)model_ptr;
+    for (size_t i = 0; i < count; i++) {
+        update_model(model, &samples[i]);
+    }
+}
+
+static Prediction predict(void *model_ptr, const Sample *s) {
+    Prediction p = {0, 0.0f};
+    if (!model_ptr || !s) return p;
+    
+    ewma_model_t *model = (ewma_model_t*)model_ptr;
+    update_model(model, s);
+    p.score = model->last_score;
+    // Auto-tuner handles y_pred
+    return p;
+}
+
+static void cleanup(void *model_ptr) {
+    if (model_ptr) {
+        if (g_allocated_memory >= sizeof(ewma_model_t)) {
+            g_allocated_memory -= sizeof(ewma_model_t);
+        } else {
+            g_allocated_memory = 0;
+        }
+        free(model_ptr);
+    }
+}
+
+const algo_interface_t ewma_algo = {
+    .name = "ewma",
+    .init = init,
+    .train = train,
+    .predict = predict,
+    .cleanup = cleanup
+};

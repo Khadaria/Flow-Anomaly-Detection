@@ -1,0 +1,65 @@
+DATASET PROFILE REPORT
+============================================================
+File: timedata.csv
+Type: timeseries
+Shape: 10403 rows x 23 cols
+Duplicate rows: 0
+Columns with missing values: 0
+
+Label column detected: label
+Class distribution:
+  - Malicious: 8222 (79.035%)
+  - Benign: 2181 (20.965%)
+
+Numeric columns (7): ['ts', 'id.orig_p', 'id.resp_p', 'orig_pkts', 'orig_ip_bytes', 'resp_pkts', 'resp_ip_bytes']
+
+Categorical columns (10): ['uid', 'id.orig_h', 'id.resp_h', 'proto', 'duration', 'orig_bytes', 'resp_bytes', 'conn_state', 'history', 'detailed-label']
+
+Constant columns (exclude from modeling): ['service', 'local_orig', 'local_resp', 'missed_bytes', 'tunnel_parents']
+
+ID-like high-cardinality columns: []
+
+Top 20 |correlation| pairs:
+  - resp_pkts vs resp_ip_bytes: 1.000
+  - id.resp_p vs resp_pkts: 0.994
+  - id.resp_p vs resp_ip_bytes: 0.994
+  - orig_pkts vs orig_ip_bytes: 0.991
+  - id.orig_p vs id.resp_p: -0.969
+  - id.orig_p vs resp_pkts: -0.963
+  - id.orig_p vs resp_ip_bytes: -0.963
+  - id.resp_p vs orig_pkts: -0.255
+  - orig_pkts vs resp_ip_bytes: -0.255
+  - orig_pkts vs resp_pkts: -0.255
+  - id.orig_p vs orig_pkts: 0.247
+  - orig_ip_bytes vs resp_ip_bytes: -0.123
+  - orig_ip_bytes vs resp_pkts: -0.122
+  - id.resp_p vs orig_ip_bytes: -0.122
+  - id.orig_p vs orig_ip_bytes: 0.118
+  - ts vs id.orig_p: 0.084
+  - ts vs resp_ip_bytes: -0.034
+  - ts vs resp_pkts: -0.034
+  - ts vs id.resp_p: -0.031
+  - ts vs orig_pkts: 0.009
+
+Structural relationship checks:
+  - orig_pkts vs orig_ip_bytes: pearson=0.991 spearman=0.784 (n=10403)
+      class=Benign: pearson=1.000 (n=2181)
+      class=Malicious: pearson=1.000 (n=8222)
+  - resp_pkts vs resp_ip_bytes: pearson=1.000 spearman=1.000 (n=10403)
+      class=Benign: pearson=0.999 (n=2181)
+      class=Malicious: pearson=nan (n=8222)
+  - orig_bytes vs orig_ip_bytes: pearson=-1.000 spearman=-1.000 (n=4218)
+      class=Benign: pearson=nan (n=2162)
+      class=Malicious: pearson=nan (n=2056)
+  - resp_bytes vs resp_ip_bytes: pearson=1.000 spearman=1.000 (n=4218)
+      class=Benign: pearson=nan (n=2162)
+      class=Malicious: pearson=nan (n=2056)
+  - duration vs orig_pkts: pearson=1.000 spearman=0.866 (n=4218)
+      class=Benign: pearson=nan (n=2162)
+      class=Malicious: pearson=nan (n=2056)
+  - duration vs resp_pkts: pearson=-1.000 spearman=-0.866 (n=4218)
+      class=Benign: pearson=nan (n=2162)
+      class=Malicious: pearson=nan (n=2056)
+
+(Full detail, including per-class numeric stats and categorical
+frequency tables, is in timedata_report.json -- share that file back.)

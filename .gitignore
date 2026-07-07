@@ -1,0 +1,7 @@
+*.o
+*.exe
+results.csv
+results/
+plots/
+datasets/balanced_flowspecific.csv
+datasets/flowdata.csv
