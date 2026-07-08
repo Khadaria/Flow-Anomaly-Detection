@@ -149,8 +149,6 @@ class GraphsPanel(QWidget):
         class_tabs = QTabWidget()
         c = self._mk(theme); self.pr_canvas = c
         class_tabs.addTab(_make_chart_widget(self, c), "Precision / Recall")
-        c = self._mk(theme); self.confusion_canvas = c
-        class_tabs.addTab(_make_chart_widget(self, c), "Confusion Matrix")
         c = self._mk(theme); self.cfm_bar_canvas = c
         class_tabs.addTab(_make_chart_widget(self, c), "TP / FP / TN / FN")
         c = self._mk(theme); self.scatter_canvas = c
@@ -163,10 +161,6 @@ class GraphsPanel(QWidget):
         res_tabs.addTab(_make_chart_widget(self, c), "Peak RAM")
         c = self._mk(theme); self.latency_canvas = c
         res_tabs.addTab(_make_chart_widget(self, c), "Latency & CPU")
-        c = self._mk(theme); self.threshold_canvas = c
-        res_tabs.addTab(_make_chart_widget(self, c), "Threshold")
-        c = self._mk(theme); self.disk_canvas = c
-        res_tabs.addTab(_make_chart_widget(self, c), "Disk IO")
         self._stack.addWidget(res_tabs)
 
         root.addWidget(self._stack, 1)
@@ -199,13 +193,10 @@ class GraphsPanel(QWidget):
         self._plot_metrics(df)
         self._plot_radar(df)
         self._plot_pr(df)
-        self._plot_confusion(df)
         self._plot_cfm_bars(df)
         self._plot_scatter(df)
         self._plot_ram(df)
         self._plot_latency(df)
-        self._plot_threshold(df)
-        self._plot_disk(df)
 
     # ── Performance category ──
 
@@ -280,27 +271,6 @@ class GraphsPanel(QWidget):
             ax.set_ylim(0, 1.1); ax.grid(axis='y', ls='--', alpha=.2, color=c["grid"])
         self.pr_canvas.fig.tight_layout(); self.pr_canvas.draw()
 
-    def _plot_confusion(self, df):
-        ax = self.confusion_canvas.axes; ax.clear(); self.confusion_canvas._style_axes(ax)
-        c = self._get_colors()
-        req = ['True Positives','False Positives','True Negatives','False Negatives']
-        if all(col in df.columns for col in req):
-            last = df.iloc[-1]
-            tp, fp = int(last['True Positives']), int(last['False Positives'])
-            tn, fn = int(last['True Negatives']), int(last['False Negatives'])
-            algo = last.get('Algorithm', 'Last')
-            m = np.array([[tn, fp], [fn, tp]])
-            ax.imshow(m, cmap='RdYlGn', aspect='auto')
-            ax.set_xticks([0,1]); ax.set_yticks([0,1])
-            ax.set_xticklabels(['Pred Normal','Pred Anomaly'], fontsize=8)
-            ax.set_yticklabels(['Act Normal','Act Anomaly'], fontsize=8)
-            ax.set_title(f'Confusion Matrix — {algo}')
-            for i in range(2):
-                for j in range(2):
-                    tc = '#1e1e2e' if m[i,j] > m.max()*.5 else '#e2e8f0'
-                    ax.text(j, i, str(m[i,j]), ha='center', va='center', fontsize=14, fontweight='bold', color=tc)
-        self.confusion_canvas.fig.tight_layout(); self.confusion_canvas.draw()
-
     def _plot_cfm_bars(self, df):
         ax = self.cfm_bar_canvas.axes; ax.clear(); self.cfm_bar_canvas._style_axes(ax); c = self._get_colors()
         req = ['True Positives','False Positives','True Negatives','False Negatives']
@@ -368,37 +338,6 @@ class GraphsPanel(QWidget):
             ax.grid(axis='y', ls='--', alpha=.2, color=c["grid"])
         self.latency_canvas.fig.tight_layout(); self.latency_canvas.draw()
 
-    def _plot_threshold(self, df):
-        ax = self.threshold_canvas.axes; ax.clear(); self.threshold_canvas._style_axes(ax); c = self._get_colors()
-        if 'Threshold' not in df.columns:
-            ax.text(.5,.5,'Threshold data not available', ha='center', va='center',
-                    fontsize=12, color=c["text_muted"], transform=ax.transAxes)
-        else:
-            labels = self._labels(df); x = np.arange(len(labels)); p = c["palette"]
-            bc = [p[(i+5)%len(p)] for i in range(len(labels))]
-            ax.bar(x, df['Threshold'], color=bc, edgecolor='none', width=0.6)
-            ax.set_ylabel('Threshold'); ax.set_title('Threshold per Algorithm')
-            ax.set_xticks(x); ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=7)
-            tmax, tmin = df['Threshold'].max(), df['Threshold'].min()
-            if tmax > 0 and tmin > 0 and tmax/(tmin+1e-10) > 100:
-                ax.set_yscale('log'); ax.set_ylabel('Threshold (log)')
-            ax.grid(axis='y', ls='--', alpha=.2, color=c["grid"])
-        self.threshold_canvas.fig.tight_layout(); self.threshold_canvas.draw()
-
-    def _plot_disk(self, df):
-        ax = self.disk_canvas.axes; ax.clear(); self.disk_canvas._style_axes(ax); c = self._get_colors()
-        col = next((x for x in ['Disk IO (bytes)','Disk_IO_Bytes'] if x in df.columns), None)
-        if col and df[col].sum() > 0:
-            labels = self._labels(df); x = np.arange(len(labels)); p = c["palette"]
-            bc = [p[(i+7)%len(p)] for i in range(len(labels))]
-            ax.bar(x, df[col], color=bc, edgecolor='none', width=0.6)
-            ax.set_xticks(x); ax.set_xticklabels(labels, rotation=45, ha='right', fontsize=7)
-            ax.set_ylabel('Bytes'); ax.grid(axis='y', ls='--', alpha=.2, color=c["grid"])
-        else:
-            ax.text(.5,.5,'All Disk IO = 0 bytes', ha='center', va='center',
-                    fontsize=12, color=c["text_muted"], transform=ax.transAxes)
-        ax.set_title('Disk IO')
-        self.disk_canvas.fig.tight_layout(); self.disk_canvas.draw()
 
     # ── Theme & export ──
 

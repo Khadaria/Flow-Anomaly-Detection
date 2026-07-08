@@ -6,11 +6,11 @@ from PySide6.QtGui import QFont
 from .widgets import CollapsibleSection, SearchBar
 
 ALGORITHMS = [
-    (1, "Euclidean"), (2, "Manhattan"), (3, "Mahalanobis"),
-    (4, "Holt-Winters"), (5, "Isolation Forest"), (6, "COPOD"),
-    (7, "RRCF"), (8, "Page-Hinkley"), (9, "Bloom Filter"),
-    (10, "ADWIN"), (11, "CUSUM"), (12, "K-Means"),
-    (13, "Reservoir Sampling"), (14, "Count-Min Sketch"), (15, "EWMA")
+    (4, "Holt-Winters"), (5, "Isolation Forest"), (9, "Bloom Filter"),
+    (8, "Page-Hinkley"), (13, "Reservoir Sampling"), (12, "K-Means"),
+    (10, "ADWIN"), (11, "CUSUM"), (14, "Count-Min Sketch"),
+    (15, "EWMA"), (1, "Euclidean"), (2, "Manhattan"),
+    (3, "Mahalanobis"), (6, "COPOD"), (7, "RRCF")
 ]
 
 class AlgorithmPanel(QWidget):

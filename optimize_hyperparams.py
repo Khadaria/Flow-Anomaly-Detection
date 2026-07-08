@@ -12,6 +12,23 @@ DATASETS = {
     2: "TimeSeries"
 }
 
+DEFAULT_PARAMS = {
+    1: {"Threshold": 2.0},
+    2: {"Threshold": 5.0},
+    3: {"Threshold": 1.5, "Epsilon": 1e-6},
+    4: {"Threshold": 0.5, "Alpha": 0.2, "Beta": 0.1, "Signal": 0},
+    5: {"Threshold": 0.6, "Num Trees": 100, "Subsample Size": 256},
+    6: {"Max Rows": 100000, "Percentile": 95},
+    7: {"Num Trees": 50, "Threshold": 10.0, "Anomaly Window": 5},
+    8: {"Min Instances": 30, "Threshold": 50.0, "Alpha": 0.99, "Delta": 0.005},
+    10: {"Delta": 0.002, "Threshold": 1.0},
+    11: {"Threshold": 5.0, "Drift": 0.05},
+    12: {"K": 2, "Warmup Rows": 200, "Threshold": 1.5},
+    13: {"Reservoir Size": 100, "Threshold": 1.0},
+    14: {"Width": 2000, "Depth": 5, "Threshold": 0.02},
+    15: {"Alpha": 0.05, "Z-score Threshold": 1.5}
+}
+
 EXE_PATH = os.path.join(".", "main.exe")
 
 def load_optuna_baselines():
@@ -153,8 +170,18 @@ def main():
                 continue
                 
             study = optuna.create_study(direction="maximize")
+            
+            # 1. Warm-start with hardcoded defaults
+            default_p = DEFAULT_PARAMS.get(algo_id, {})
+            if default_p:
+                try:
+                    study.enqueue_trial(default_p)
+                except Exception as e:
+                    pass
+
+            # 2. Warm-start with best from previous runs
             seed_params = baselines.get((algo_name, dataset_id), {})
-            if seed_params:
+            if seed_params and seed_params != default_p:
                 try:
                     study.enqueue_trial(seed_params)
                 except Exception as e:
