@@ -66,6 +66,7 @@ static void* init(const AlgorithmConfig *config, schema_t schema) {
         if (model->k > KMEANS_MAX_CLUSTERS) model->k = KMEANS_MAX_CLUSTERS;
         
         model->warmup = config ? config->kmeans.warmup : 200;
+        model->threshold = config ? config->kmeans.threshold : 1.5f;
         
         for (int i = 0; i < KMEANS_MAX_CLUSTERS; i++) {
             for (int j = 0; j < MAX_FEATURES; j++) {
@@ -153,7 +154,7 @@ static Prediction predict(void *model_ptr, const Sample *s) {
     }
     
     p.score = (float)sqrt(bestD);
-    p.y_pred = 0;
+    p.y_pred = (p.score > model->threshold) ? 1 : 0;
     
     // Mini-batch update during testing as well
     model->count[best]++;

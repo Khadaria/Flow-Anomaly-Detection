@@ -879,17 +879,17 @@ void rrcf_plugin_destroy(void *ctxp)
         int predicted_attack = 0;
 
         if (score > ctx->flow_params.threshold_high) {
-    ctx->recent_anomalies += 2;
-} else if (score > ctx->flow_params.threshold_low) {
-    ctx->recent_anomalies += 1;
-}
-
-/* Stronger decay: subtract 2 instead of 1, but never below 0 */
-if (ctx->recent_anomalies > 0) {
-    ctx->recent_anomalies -= 2;
-    if (ctx->recent_anomalies < 0)
-        ctx->recent_anomalies = 0;
-}
+            ctx->recent_anomalies += 2;
+        } else if (score > ctx->flow_params.threshold_low) {
+            ctx->recent_anomalies += 1;
+        } else {
+            /* Stronger decay: subtract 2 instead of 1, but never below 0 */
+            if (ctx->recent_anomalies > 0) {
+                ctx->recent_anomalies -= 2;
+                if (ctx->recent_anomalies < 0)
+                    ctx->recent_anomalies = 0;
+            }
+        }
 
 /* Require a slightly larger window, or adjust anomaly_window up */
 if (ctx->recent_anomalies >= ctx->flow_params.anomaly_window)
@@ -983,9 +983,22 @@ float rrcf_score(void *ctxp)
  *   Opaque pointer to the allocated RRCFCtx.
  */
 void *rrcf_interface_init(const AlgorithmConfig *config, schema_t schema) {
-    (void)config;
     RunMode mode = (schema == SCHEMA_TIMESERIES) ? MODE_TS : MODE_FLOW;
-    return rrcf_init(NULL, mode);
+    RRCFCtx *ctx = (RRCFCtx *)rrcf_init(NULL, mode);
+    if (ctx && config) {
+        if (mode == MODE_TS) {
+            ctx->ts_params.num_trees = config->rrcf.num_trees;
+            ctx->ts_params.threshold = config->rrcf.threshold;
+            ctx->ts_params.debug_rows = config->rrcf.debug_rows;
+        } else {
+            ctx->flow_params.num_trees = config->rrcf.num_trees;
+            ctx->flow_params.threshold_high = config->rrcf.threshold_high;
+            ctx->flow_params.threshold_low = config->rrcf.threshold_low;
+            ctx->flow_params.anomaly_window = config->rrcf.anomaly_window;
+            ctx->flow_params.debug_rows = config->rrcf.debug_rows;
+        }
+    }
+    return ctx;
 }
 
 /*

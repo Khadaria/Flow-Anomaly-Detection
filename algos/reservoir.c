@@ -62,6 +62,7 @@ static void* init(const AlgorithmConfig *config, schema_t schema) {
     if (model) {
         g_allocated_memory += sizeof(reservoir_model_t);
         model->k = config ? config->reservoir.k : 100;
+        model->threshold = config ? config->reservoir.threshold : 1.0f;
         if (model->k < 1) model->k = 1;
         if (model->k > RESERVOIR_MAX_SIZE) model->k = RESERVOIR_MAX_SIZE;
         
@@ -173,7 +174,7 @@ static Prediction predict(void *model_ptr, const Sample *s) {
     }
     
     p.score = (float)max_z;
-    p.y_pred = 0;
+    p.y_pred = (p.score > model->threshold) ? 1 : 0;
     
     // Online update
     update_model(model, s);

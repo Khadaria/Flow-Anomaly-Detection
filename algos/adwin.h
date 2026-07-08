@@ -58,6 +58,7 @@ typedef struct {
     double delta;
     long   total_n;
     double last_score;
+    float threshold;
 } adwin_model_t;
 
 /*

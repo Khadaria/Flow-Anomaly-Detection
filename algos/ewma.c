@@ -140,7 +140,7 @@ static Prediction predict(void *model_ptr, const Sample *s) {
     ewma_model_t *model = (ewma_model_t*)model_ptr;
     update_model(model, s);
     p.score = model->last_score;
-    // Auto-tuner handles y_pred
+    p.y_pred = (p.score > model->k) ? 1 : 0;
     return p;
 }
 

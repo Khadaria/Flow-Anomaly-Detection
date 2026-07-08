@@ -324,8 +324,66 @@ int main(int argc, char **argv) {
         if (!is_csv_mode) fgets(input, sizeof(input), stdin);
         if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.iforest.subsample_size = 256;
         else config.iforest.subsample_size = (size_t)atoi(input);
+    } else if (algo_choice == 6) { // COPOD
+        printf("Max Rows [default 100000]:\n> ");
+        if (!is_csv_mode) fgets(input, sizeof(input), stdin);
+        if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.copod.max_rows = 100000;
+        else config.copod.max_rows = atoi(input);
+        
+        printf("Percentile [default 95]:\n> ");
+        if (!is_csv_mode) fgets(input, sizeof(input), stdin);
+        if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.copod.percentile = 95;
+        else config.copod.percentile = atoi(input);
+        
+        config.copod.debug_rows = 10;
+        
+    } else if (algo_choice == 7) { // RRCF
+        printf("Number of Trees [default 50]:\n> ");
+        if (!is_csv_mode) fgets(input, sizeof(input), stdin);
+        if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.rrcf.num_trees = 50;
+        else config.rrcf.num_trees = atoi(input);
+        
+        printf("Threshold [default 10.0]:\n> ");
+        if (!is_csv_mode) fgets(input, sizeof(input), stdin);
+        if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) {
+            config.rrcf.threshold_high = 10.0;
+            config.rrcf.threshold = 10.0;
+            config.rrcf.threshold_low = 5.0;
+        } else {
+            config.rrcf.threshold_high = atof(input);
+            config.rrcf.threshold = atof(input);
+            config.rrcf.threshold_low = atof(input) / 2.0;
+        }
+        
+        printf("Anomaly Window [default 5]:\n> ");
+        if (!is_csv_mode) fgets(input, sizeof(input), stdin);
+        if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.rrcf.anomaly_window = 5;
+        else config.rrcf.anomaly_window = atoi(input);
+        
+        config.rrcf.debug_rows = 10;
+        
     } else if (algo_choice == 8) { // Page-Hinkley
-        config.ph.threshold = 0.0f; // handled natively
+        printf("Min Instances [default 30]:\n> ");
+        if (!is_csv_mode) fgets(input, sizeof(input), stdin);
+        if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.ph.min_instances = 30;
+        else config.ph.min_instances = atoi(input);
+        
+        printf("Threshold [default 50.0]:\n> ");
+        if (!is_csv_mode) fgets(input, sizeof(input), stdin);
+        if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.ph.threshold = 50.0;
+        else config.ph.threshold = atof(input);
+        
+        printf("Alpha [default 0.99]:\n> ");
+        if (!is_csv_mode) fgets(input, sizeof(input), stdin);
+        if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.ph.alpha = 0.99;
+        else config.ph.alpha = atof(input);
+        
+        printf("Delta [default 0.005]:\n> ");
+        if (!is_csv_mode) fgets(input, sizeof(input), stdin);
+        if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.ph.delta = 0.005;
+        else config.ph.delta = atof(input);
+        
+        config.ph.debug_rows = 10;
     } else if (algo_choice == 9) { // Bloom Filter
         // no-op
     } else if (algo_choice == 10) { // ADWIN
@@ -333,6 +391,11 @@ int main(int argc, char **argv) {
         if (!is_csv_mode) fgets(input, sizeof(input), stdin);
         if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.adwin.delta = 0.002;
         else config.adwin.delta = atof(input);
+        
+        printf("Threshold [default 1.0]:\n> ");
+        if (!is_csv_mode) fgets(input, sizeof(input), stdin);
+        if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.adwin.threshold = 1.0f;
+        else config.adwin.threshold = (float)atof(input);
     } else if (algo_choice == 11) { // CUSUM
         printf("Threshold [default 5.0]:\n> ");
         if (!is_csv_mode) fgets(input, sizeof(input), stdin);
@@ -353,11 +416,21 @@ int main(int argc, char **argv) {
         if (!is_csv_mode) fgets(input, sizeof(input), stdin);
         if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.kmeans.warmup = 200;
         else config.kmeans.warmup = atoi(input);
+        
+        printf("Threshold [default 1.5]:\n> ");
+        if (!is_csv_mode) fgets(input, sizeof(input), stdin);
+        if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.kmeans.threshold = 1.5f;
+        else config.kmeans.threshold = (float)atof(input);
     } else if (algo_choice == 13) { // Reservoir
         printf("Reservoir Size (k) [default 100]:\n> ");
         if (!is_csv_mode) fgets(input, sizeof(input), stdin);
         if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.reservoir.k = 100;
         else config.reservoir.k = atoi(input);
+        
+        printf("Threshold [default 1.0]:\n> ");
+        if (!is_csv_mode) fgets(input, sizeof(input), stdin);
+        if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.reservoir.threshold = 1.0f;
+        else config.reservoir.threshold = (float)atof(input);
     } else if (algo_choice == 14) { // CMS
         printf("Width [default 2000]:\n> ");
         if (!is_csv_mode) fgets(input, sizeof(input), stdin);
@@ -368,6 +441,11 @@ int main(int argc, char **argv) {
         if (!is_csv_mode) fgets(input, sizeof(input), stdin);
         if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.cms.depth = 5;
         else config.cms.depth = atoi(input);
+        
+        printf("Threshold [default 0.02]:\n> ");
+        if (!is_csv_mode) fgets(input, sizeof(input), stdin);
+        if (input[0] == '\n' || input[0] == '\r' || is_csv_mode) config.cms.threshold = 0.02f;
+        else config.cms.threshold = (float)atof(input);
     } else if (algo_choice == 15) { // EWMA
         printf("Alpha [default 0.05]:\n> ");
         if (!is_csv_mode) fgets(input, sizeof(input), stdin);

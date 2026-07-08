@@ -37,9 +37,11 @@
  *   count_seen - Total number of samples processed per feature.
  *   run_sum    - Running sum of the values currently in the reservoir.
  *   run_sumsq  - Running sum of squares of the values in the reservoir.
+ *   threshold  - Anomaly detection threshold.
  */
 typedef struct {
     int k; // size of reservoir per feature
+    float threshold;
     
     double reservoirs[MAX_FEATURES][RESERVOIR_MAX_SIZE];
     int res_len[MAX_FEATURES];

@@ -256,7 +256,11 @@ typedef struct {
  *               Typical range: 10.0 - 100.0. Default: 50.0.
  */
 typedef struct {
+    int min_instances;
     float threshold;
+    float alpha;
+    float delta;
+    int debug_rows;
 } PageHinkleyConfig;
 
 /*
@@ -270,6 +274,7 @@ typedef struct {
  */
 typedef struct {
     double delta;
+    float threshold;
 } AdwinConfig;
 
 /*
@@ -302,6 +307,7 @@ typedef struct {
 typedef struct {
     int k;
     int warmup;
+    float threshold;
 } KMeansConfig;
 
 /*
@@ -314,6 +320,7 @@ typedef struct {
  */
 typedef struct {
     int k;
+    float threshold;
 } ReservoirConfig;
 
 /*
@@ -352,6 +359,27 @@ typedef struct {
 } EwmaConfig;
 
 /*
+ * Configuration for COPOD.
+ */
+typedef struct {
+    int max_rows;
+    int percentile;
+    int debug_rows;
+} CopodConfig;
+
+/*
+ * Configuration for RRCF.
+ */
+typedef struct {
+    int num_trees;
+    double threshold_high;
+    double threshold_low;
+    int anomaly_window;
+    double threshold; // Used for TS mode
+    int debug_rows;
+} RrcfConfig;
+
+/*
  * Union encapsulating all algorithm-specific configurations.
  * Allows passing a unified config struct to any algorithm via the interface.
  */
@@ -361,6 +389,8 @@ typedef union {
     MahalanobisConfig mahalanobis;
     HoltWintersConfig holt_winters;
     IForestConfig iforest;
+    CopodConfig copod;
+    RrcfConfig rrcf;
     PageHinkleyConfig ph;
     AdwinConfig adwin;
     CusumConfig cusum;

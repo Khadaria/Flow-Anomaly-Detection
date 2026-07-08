@@ -45,6 +45,7 @@ typedef struct {
     long count[KMEANS_MAX_CLUSTERS];
     
     long rows_seen;
+    float threshold;
 } kmeans_model_t;
 
 /*

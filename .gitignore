@@ -5,3 +5,8 @@ results/
 plots/
 datasets/balanced_flowspecific.csv
 datasets/flowdata.csv
+optuna_best_hyperparams.csv
+best_hyperparams.csv
+venv/
+__pycache__/
+*.pyc

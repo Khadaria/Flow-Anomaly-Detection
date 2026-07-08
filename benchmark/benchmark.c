@@ -220,6 +220,7 @@ BenchmarkResult run_benchmark(const algo_interface_t *algo,
     res.throughput_rows_per_sec = (n_test / res.predict_time_ms) * 1000.0;
     
     // Auto-Tune Threshold to maximize F1 on the test set
+    /* DISABLED by user request
     Metrics native_m = compute_metrics(preds, test_set, n_test);
     float best_thresh = tune_threshold(preds, test_set, n_test);
     
@@ -243,6 +244,8 @@ BenchmarkResult run_benchmark(const algo_interface_t *algo,
     } else {
         res.best_threshold = 0.0f; // native threshold used
     }
+    */
+    res.best_threshold = 0.0f; // autotuner disabled, use native prediction
     
     // Metrics
     *out_metrics = compute_metrics(preds, test_set, n_test);

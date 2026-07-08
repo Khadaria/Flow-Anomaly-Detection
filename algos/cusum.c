@@ -131,8 +131,7 @@ static Prediction predict(void *model_ptr, const Sample *s) {
     cusum_model_t *model = (cusum_model_t*)model_ptr;
     update_model(model, s);
     p.score = (float)(model->pos_sum > model->neg_sum ? model->pos_sum : model->neg_sum);
-    // Auto-tuner will handle y_pred
-    p.y_pred = 0;
+    p.y_pred = (p.score > model->threshold) ? 1 : 0;
     return p;
 }
 

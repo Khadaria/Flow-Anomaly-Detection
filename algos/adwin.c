@@ -70,6 +70,7 @@ static void* init(const AlgorithmConfig *config, schema_t schema) {
         model->total_n = 0;
         model->last_score = 0.0;
         model->delta = config ? config->adwin.delta : 0.002;
+        model->threshold = config ? config->adwin.threshold : 1.0f;
     }
     return model;
 }
@@ -175,8 +176,7 @@ static Prediction predict(void *model_ptr, const Sample *s) {
     adwin_model_t *model = (adwin_model_t*)model_ptr;
     update_model(model, s);
     p.score = (float)model->last_score;
-    // Auto-tuner will set y_pred in benchmark.c based on score
-    p.y_pred = 0;
+    p.y_pred = (p.score > model->threshold) ? 1 : 0;
     return p;
 }
 

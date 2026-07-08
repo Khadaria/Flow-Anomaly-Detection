@@ -488,9 +488,24 @@ void page_hinkley_destroy(void *ctx)
  *   Opaque pointer to the allocated PageHinkleyCtx.
  */
 void *ph_interface_init(const AlgorithmConfig *config, schema_t schema) {
-    (void)config;
     RunMode mode = (schema == SCHEMA_TIMESERIES) ? MODE_TS : MODE_FLOW;
-    return page_hinkley_init(NULL, mode);
+    PageHinkleyCtx *ctx = (PageHinkleyCtx *)page_hinkley_init(NULL, mode);
+    if (ctx && config) {
+        if (mode == MODE_TS) {
+            ctx->ts_params.min_instances = config->ph.min_instances;
+            ctx->ts_params.threshold = config->ph.threshold;
+            ctx->ts_params.alpha = config->ph.alpha;
+            ctx->ts_params.delta = config->ph.delta;
+            ctx->ts_params.debug_rows = config->ph.debug_rows;
+        } else {
+            ctx->flow_params.min_instances = config->ph.min_instances;
+            ctx->flow_params.threshold = config->ph.threshold;
+            ctx->flow_params.alpha = config->ph.alpha;
+            ctx->flow_params.delta = config->ph.delta;
+            ctx->flow_params.debug_rows = config->ph.debug_rows;
+        }
+    }
+    return ctx;
 }
 
 /*

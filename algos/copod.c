@@ -494,9 +494,14 @@ size_t copod_model_bytes(void *ctxp)
 }
 
 void *copod_interface_init(const AlgorithmConfig *config, schema_t schema) {
-    (void)config;
     RunMode mode = (schema == SCHEMA_TIMESERIES) ? MODE_TS : MODE_FLOW;
-    return copod_init(NULL, mode);
+    COPODCtx *ctx = (COPODCtx *)copod_init(NULL, mode);
+    if (ctx && config) {
+        ctx->params.max_rows = config->copod.max_rows;
+        ctx->params.percentile = config->copod.percentile;
+        ctx->params.debug_rows = config->copod.debug_rows;
+    }
+    return ctx;
 }
 
 void copod_interface_train(void *state, const Sample *samples, size_t count) {
