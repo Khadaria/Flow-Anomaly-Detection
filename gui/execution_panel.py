@@ -80,7 +80,13 @@ class ExecutionWorker(QThread):
                     metrics["Algorithm"] = algo["name"]
                     metrics["Dataset"] = ds["name"]
                     metrics["Time (s)"] = time.time() - start_time
-                    metrics["Hyperparameters"] = str(self.hyperparameters.get(algo['id'], {}))
+                    
+                    # Extract hyperparameters directly into metrics
+                    algo_params = self.hyperparameters.get(algo['id'], {})
+                    for param_name, param_value in algo_params.items():
+                        metrics[param_name] = param_value
+                        
+                    metrics["Hyperparameters"] = str(algo_params)
 
                     self.result.emit(metrics)
 
@@ -230,15 +236,18 @@ class ExecutionPanel(QWidget):
         self.progress_bar = ModernProgressBar()
         self.section.add_widget(self.progress_bar)
 
-        # --- Console ---
-        console_header = QHBoxLayout()
-        console_label = QLabel("  Console Output")
-        console_label.setFont(QFont("Segoe UI", 9, QFont.DemiBold))
-        console_label.setStyleSheet("background: transparent;")
-        console_header.addWidget(console_label)
-        console_header.addStretch()
+        self.layout.addWidget(self.section)
+
+        # --- Console (separate collapsed section) ---
+        self.console_section = CollapsibleSection(
+            "Console Output", icon_name="terminal", icon_color="#a0aec0",
+            initially_expanded=False
+        )
 
         # Console toolbar buttons
+        console_toolbar = QHBoxLayout()
+        console_toolbar.addStretch()
+
         self._clear_btn = QPushButton()
         self._clear_btn.setIcon(get_icon("clear", "#a0aec0"))
         self._clear_btn.setToolTip("Clear console")
@@ -246,7 +255,7 @@ class ExecutionPanel(QWidget):
         self._clear_btn.setCursor(Qt.PointingHandCursor)
         self._clear_btn.setStyleSheet("QPushButton { border: none; border-radius: 4px; padding: 4px; } QPushButton:hover { background-color: rgba(124,58,237,0.15); }")
         self._clear_btn.clicked.connect(self._clear_console)
-        console_header.addWidget(self._clear_btn)
+        console_toolbar.addWidget(self._clear_btn)
 
         self._copy_btn = QPushButton()
         self._copy_btn.setIcon(get_icon("copy", "#a0aec0"))
@@ -255,17 +264,17 @@ class ExecutionPanel(QWidget):
         self._copy_btn.setCursor(Qt.PointingHandCursor)
         self._copy_btn.setStyleSheet("QPushButton { border: none; border-radius: 4px; padding: 4px; } QPushButton:hover { background-color: rgba(124,58,237,0.15); }")
         self._copy_btn.clicked.connect(self._copy_logs)
-        console_header.addWidget(self._copy_btn)
+        console_toolbar.addWidget(self._copy_btn)
 
-        self.section.add_layout(console_header)
+        self.console_section.add_layout(console_toolbar)
 
         self.console = QTextEdit()
         self.console.setReadOnly(True)
-        self.console.setMaximumHeight(150)
+        self.console.setMaximumHeight(120)
         self.console.setFont(QFont("Cascadia Code", 9))
-        self.section.add_widget(self.console)
+        self.console_section.add_widget(self.console)
 
-        self.layout.addWidget(self.section)
+        self.layout.addWidget(self.console_section)
 
         # --- Signal connections ---
         self.run_btn.clicked.connect(self.runRequested.emit)

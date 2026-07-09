@@ -732,4 +732,15 @@ def get_stylesheet(theme="dark"):
     QFrame#metricCard:hover {{
         border-color: {t["accent"]};
     }}
+
+    /* ---- Central Tabs (Results / Graphs top-level nav) ---- */
+    QTabWidget#centralTabs > QTabBar::tab {{
+        padding: 10px 28px;
+        font-size: 10pt;
+        font-weight: bold;
+        min-width: 100px;
+    }}
+    QTabWidget#centralTabs > QTabBar::tab:selected {{
+        border-bottom: 3px solid {t["accent"]};
+    }}
     """

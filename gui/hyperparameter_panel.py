@@ -11,50 +11,77 @@ import copy
 
 # Define hyperparameters for each algorithm
 PARAM_DEFS_FLOW = {
-    1: [("Threshold", "double", 7281912.91, 0.0, 1e12, "Distance limit for anomaly classification.")],
-    2: [("Threshold", "double", 10032803.8, 0.0, 1e12, "Distance limit based on L1 norm.")],
-    3: [("Threshold", "double", 1.58, 0.0, 1000000.0, "Mahalanobis distance cutoff."),
-        ("Epsilon", "double", 1e-6, 1e-9, 1.0, "Constant added to covariance diagonal.")],
-    4: [("Threshold", "double", 0.5, 0.0, 1000000.0, "Deviation limit from predicted value."),
-        ("Alpha", "double", 0.1, 0.0, 1.0, "Data smoothing factor."),
+    1: [("Threshold", "double", 7277419.909664263, 0.0, 1e12, "Distance limit for anomaly classification.")],
+    2: [("Threshold", "double", 9581153.586836835, 0.0, 1e12, "Distance limit based on L1 norm.")],
+    3: [("Threshold", "double", 1.427756088457771, 0.0, 1000000.0, "Mahalanobis distance cutoff."),
+        ("Epsilon", "double", 4.1026219512748664e-06, 1e-9, 1.0, "Constant added to covariance diagonal.")],
+    4: [("Threshold", "double", 0.001, 0.0, 1000000.0, "Deviation limit from predicted value."),
+        ("Alpha", "double", 0.2, 0.0, 1.0, "Data smoothing factor."),
         ("Beta", "double", 0.1, 0.0, 1.0, "Trend smoothing factor."),
         ("Signal", "combo", 0, ["Byte Rate", "Packet Rate"], "Signal index to monitor.")],
-    5: [("Threshold", "double", 0.367, 0.0, 1.0, "Score threshold for classification."),
-        ("Trees", "int", 100, 1, 1000, "Number of isolation trees."),
-        ("Subsample", "int", 256, 16, 4096, "Samples used to build each tree.")],
-    6: [("Max Rows", "int", 100000, 1000, 500000, "Maximum rows to process."),
-        ("Percentile", "int", 95, 50, 99, "Percentile for threshold.")],
-    7: [("Trees", "int", 50, 1, 1000, "Number of random cut trees."),
-        ("Threshold", "double", 10.0, 0.0, 1000000.0, "Anomaly score threshold."),
-        ("Anomaly Window", "int", 5, 1, 100, "Recent anomalies needed for detection.")],
-    8: [("Min Instances", "int", 30, 1, 1000, "Burn-in period."),
-        ("Threshold", "double", 50.0, 0.0, 100000.0, "Lambda threshold to trigger detection."),
-        ("Alpha", "double", 0.99, 0.0, 1.0, "Decay factor for running mean."),
-        ("Delta", "double", 0.005, 0.0, 1.0, "Tolerable drift change limit.")],
-    10: [("Delta", "double", 0.001, 0.0001, 1.0, "Confidence limit."),
-         ("Threshold", "double", 0.5, 0.0, 10.0, "Score limit.")],
-    11: [("Threshold", "double", 5.0, 0.0, 1e12, "Cumulative deviation cutoff."),
-        ("Drift", "double", 0.05, 0.001, 100.0, "Allowed drift parameter.")],
+    5: [("Threshold", "double", 0.3754710329045909, 0.0, 1.0, "Score threshold for classification."),
+        ("Trees", "int", 204, 1, 1000, "Number of isolation trees."),
+        ("Subsample", "int", 848, 16, 4096, "Samples used to build each tree.")],
+    6: [("Max Rows", "int", 9517, 1000, 500000, "Maximum rows to process."),
+        ("Percentile", "int", 80, 50, 99, "Percentile for threshold.")],
+    7: [("Trees", "int", 90, 1, 1000, "Number of random cut trees."),
+        ("Threshold", "double", 25.730589439342186, 0.0, 1000000.0, "Anomaly score threshold."),
+        ("Anomaly Window", "int", 1, 1, 100, "Recent anomalies needed for detection.")],
+    8: [("Min Instances", "int", 73, 1, 1000, "Burn-in period."),
+        ("Threshold", "double", 39.63407890270934, 0.0, 100000.0, "Lambda threshold to trigger detection."),
+        ("Alpha", "double", 0.9947577965404878, 0.0, 1.0, "Decay factor for running mean."),
+        ("Delta", "double", 0.0008443373600930883, 0.0, 1.0, "Tolerable drift change limit.")],
+    10: [("Delta", "double", 0.0021677035475417984, 0.0001, 1.0, "Confidence limit."),
+         ("Threshold", "double", 0.018827025053628696, 0.0, 10.0, "Score limit.")],
+    11: [("Threshold", "double", 0.0010239093805398886, 0.0, 1e12, "Cumulative deviation cutoff."),
+        ("Drift", "double", 0.0028225783311600135, 0.001, 100.0, "Allowed drift parameter.")],
     12: [("K", "int", 2, 2, 50, "Number of clusters."),
-        ("Warmup", "int", 200, 10, 10000, "Rows used for initial clustering."),
-        ("Threshold", "double", 2832642.81, 0.0, 1e12, "Distance from nearest centroid.")],
-    13: [("K", "int", 100, 10, 10000, "Reservoir capacity."),
-        ("Threshold", "double", 1.05, 0.0, 1e12, "Anomaly score cutoff.")],
-    14: [("Width", "int", 2000, 100, 100000, "Number of hash buckets."),
-         ("Depth", "int", 5, 1, 50, "Number of independent hash functions."),
-         ("Threshold", "double", 0.01, 0.001, 1.0, "Frequency cutoff.")],
-    15: [("Alpha", "double", 0.05, 0.0, 1.0, "Weighting factor for recent observations."),
-         ("Z-score Threshold", "double", 1.5, 0.0, 20.0, "Standard deviation multiplier.")]
+        ("Warmup", "int", 666, 10, 10000, "Rows used for initial clustering."),
+        ("Threshold", "double", 2823044.771736325, 0.0, 1e12, "Distance from nearest centroid.")],
+    13: [("K", "int", 225, 10, 10000, "Reservoir capacity."),
+        ("Threshold", "double", 1.1002364463762144, 0.0, 1e12, "Anomaly score cutoff.")],
+    14: [("Width", "int", 502, 100, 100000, "Number of hash buckets."),
+         ("Depth", "int", 2, 1, 50, "Number of independent hash functions."),
+         ("Threshold", "double", 0.0010008420257284487, 0.001, 1.0, "Frequency cutoff.")],
+    15: [("Alpha", "double", 0.04746461358493177, 0.0, 1.0, "Weighting factor for recent observations."),
+         ("Z-score Threshold", "double", 0.6953260352601515, 0.0, 20.0, "Standard deviation multiplier.")]
 }
 
 PARAM_DEFS_TS = copy.deepcopy(PARAM_DEFS_FLOW)
-PARAM_DEFS_TS[1][0] = ("Threshold", "double", 714733.9375, 0.0, 1e12, "Distance limit for anomaly classification.")
-PARAM_DEFS_TS[2][0] = ("Threshold", "double", 1420830.83, 0.0, 1e12, "Distance limit based on L1 norm.")
-PARAM_DEFS_TS[3][0] = ("Threshold", "double", 2.04, 0.0, 1000000.0, "Mahalanobis distance cutoff.")
-PARAM_DEFS_TS[4][0] = ("Threshold", "double", 9503.88, 0.0, 1000000.0, "Deviation limit from predicted value.")
-PARAM_DEFS_TS[5][0] = ("Threshold", "double", 0.4957, 0.0, 1.0, "Score threshold for classification.")
-PARAM_DEFS_TS[12][2] = ("Threshold", "double", 670609.0625, 0.0, 1e12, "Distance from nearest centroid.")
-PARAM_DEFS_TS[13][1] = ("Threshold", "double", 1.47, 0.0, 1e12, "Anomaly score cutoff.")
+PARAM_DEFS_TS[1][0] = ("Threshold", "double", 679943.7177680326, 0.0, 1e12, "Distance limit for anomaly classification.")
+PARAM_DEFS_TS[2][0] = ("Threshold", "double", 1080580.0124954463, 0.0, 1e12, "Distance limit based on L1 norm.")
+PARAM_DEFS_TS[3] = [("Threshold", "double", 1.944, 0.0, 1000000.0, "Mahalanobis distance cutoff."),
+    ("Epsilon", "double", 1e-6, 1e-9, 1.0, "Constant added to covariance diagonal.")]
+PARAM_DEFS_TS[4] = [("Threshold", "double", 506737.36156568915, 0.0, 1000000.0, "Deviation limit from predicted value."),
+    ("Alpha", "double", 0.006006331127791906, 0.0, 1.0, "Data smoothing factor."),
+    ("Beta", "double", 0.05039807094649594, 0.0, 1.0, "Trend smoothing factor."),
+    ("Signal", "combo", 1, ["Byte Rate", "Packet Rate"], "Signal index to monitor.")]
+PARAM_DEFS_TS[5] = [("Threshold", "double", 0.5009115543613702, 0.0, 1.0, "Score threshold for classification."),
+    ("Trees", "int", 217, 1, 1000, "Number of isolation trees."),
+    ("Subsample", "int", 106, 16, 4096, "Samples used to build each tree.")]
+PARAM_DEFS_TS[6] = [("Max Rows", "int", 2468, 1000, 500000, "Maximum rows to process."),
+    ("Percentile", "int", 92, 50, 99, "Percentile for threshold.")]
+PARAM_DEFS_TS[7] = [("Trees", "int", 13, 1, 1000, "Number of random cut trees."),
+    ("Threshold", "double", 4.98509689973542, 0.0, 1000000.0, "Anomaly score threshold."),
+    ("Anomaly Window", "int", 8, 1, 100, "Recent anomalies needed for detection.")]
+PARAM_DEFS_TS[8] = [("Min Instances", "int", 91, 1, 1000, "Burn-in period."),
+    ("Threshold", "double", 0.43243923459833183, 0.0, 100000.0, "Lambda threshold to trigger detection."),
+    ("Alpha", "double", 0.9523371598423606, 0.0, 1.0, "Decay factor for running mean."),
+    ("Delta", "double", 0.005662211956500963, 0.0, 1.0, "Tolerable drift change limit.")]
+PARAM_DEFS_TS[10] = [("Delta", "double", 1.2060515711549565e-05, 0.0001, 1.0, "Confidence limit."),
+     ("Threshold", "double", 906.470506919711, 0.0, 1000.0, "Score limit.")]
+PARAM_DEFS_TS[11] = [("Threshold", "double", 0.001664352783204965, 0.0, 1e12, "Cumulative deviation cutoff."),
+    ("Drift", "double", 0.05738666051877129, 0.001, 100.0, "Allowed drift parameter.")]
+PARAM_DEFS_TS[12] = [("K", "int", 2, 2, 50, "Number of clusters."),
+    ("Warmup", "int", 200, 10, 10000, "Rows used for initial clustering."),
+    ("Threshold", "double", 670609.0625, 0.0, 1e12, "Distance from nearest centroid.")]
+PARAM_DEFS_TS[13] = [("K", "int", 500, 10, 10000, "Reservoir capacity."),
+    ("Threshold", "double", 1.5121295727239192, 0.0, 1e12, "Anomaly score cutoff.")]
+PARAM_DEFS_TS[14] = [("Width", "int", 500, 100, 100000, "Number of hash buckets."),
+     ("Depth", "int", 2, 1, 50, "Number of independent hash functions."),
+     ("Threshold", "double", 0.001095385807171983, 0.001, 1.0, "Frequency cutoff.")]
+PARAM_DEFS_TS[15] = [("Alpha", "double", 0.041338008361179596, 0.0, 1.0, "Weighting factor for recent observations."),
+     ("Z-score Threshold", "double", 315.5784858011288, 0.0, 500.0, "Standard deviation multiplier.")]
 
 PARAM_DEFS = {
     1: PARAM_DEFS_FLOW,
@@ -159,45 +186,35 @@ class HyperparameterPanel(QWidget):
 
         self.current_widgets.clear()
         self._default_values.clear()
+        self._algo_sections = {}
 
-        for algo in algorithms:
+        for algo_idx, algo in enumerate(algorithms):
             algo_id = algo["id"]
             current_defs = PARAM_DEFS.get(self.current_dataset_id, PARAM_DEFS_FLOW)
             if algo_id not in current_defs:
                 continue
 
-            # Create a card-style frame for each algorithm
-            card = QFrame()
-            card.setObjectName("metricCard")
-            card_layout = QVBoxLayout(card)
-            card_layout.setContentsMargins(10, 10, 10, 10)
-            card_layout.setSpacing(6)
+            # Use CollapsibleSection — only expand the first algorithm
+            is_first = (algo_idx == 0)
+            algo_section = CollapsibleSection(
+                algo['name'], icon_name="sliders", icon_color="#a78bfa",
+                initially_expanded=is_first
+            )
+            self._algo_sections[algo_id] = algo_section
 
-            # Header with algorithm name + reset button
-            header = QHBoxLayout()
-            header.setContentsMargins(0, 0, 0, 4)
-            
-            icon_label = QLabel()
-            icon_label.setPixmap(get_icon("sliders", "#a78bfa").pixmap(16, 16))
-            header.addWidget(icon_label)
-            
-            name_label = QLabel(algo['name'])
-            name_label.setFont(QFont("Segoe UI", 11, QFont.Bold))
-            name_label.setStyleSheet("color: #a78bfa; background: transparent;")
-            header.addWidget(name_label)
-            header.addStretch()
-
+            # Reset button in a row above the form
+            reset_row = QHBoxLayout()
+            reset_row.addStretch()
             reset_btn = QPushButton()
             reset_btn.setIcon(get_icon("refresh", "#a0aec0"))
             reset_btn.setToolTip("Reset to defaults")
             reset_btn.setFixedSize(26, 26)
             reset_btn.setCursor(Qt.PointingHandCursor)
             reset_btn.setStyleSheet("QPushButton { border: none; border-radius: 4px; padding: 3px; } QPushButton:hover { background-color: rgba(124,58,237,0.15); }")
-            header.addWidget(reset_btn)
+            reset_row.addWidget(reset_btn)
+            algo_section.add_layout(reset_row)
 
-            card_layout.addLayout(header)
-
-            # Inner frame for parameters form to give it a distinct look
+            # Inner frame for parameters form
             inner_frame = QFrame()
             inner_frame.setObjectName("innerForm")
             inner_frame.setStyleSheet("QFrame#innerForm { background-color: rgba(0, 0, 0, 0.1); border-radius: 6px; padding: 4px; }")
@@ -205,7 +222,7 @@ class HyperparameterPanel(QWidget):
             form_layout_wrapper.setContentsMargins(4, 4, 4, 4)
 
             form = QFormLayout()
-            form.setSpacing(10)
+            form.setSpacing(6)
             form.setContentsMargins(0, 0, 0, 0)
             self.current_widgets[algo_id] = {}
             self._default_values[algo_id] = {}
@@ -275,12 +292,12 @@ class HyperparameterPanel(QWidget):
                 self._default_values[algo_id][name] = default_val
 
             form_layout_wrapper.addLayout(form)
-            card_layout.addWidget(inner_frame)
+            algo_section.add_widget(inner_frame)
 
             # Connect reset button
             reset_btn.clicked.connect(lambda checked, aid=algo_id: self._reset_to_defaults(aid))
 
-            self.scroll_layout.addWidget(card)
+            self.scroll_layout.addWidget(algo_section)
 
         self.scroll_layout.addStretch()
 

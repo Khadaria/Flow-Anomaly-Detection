@@ -23,7 +23,8 @@ class AlgorithmPanel(QWidget):
         self.layout.setSpacing(0)
 
         self.section = CollapsibleSection(
-            "Algorithms", icon_name="algorithm", icon_color="#8b5cf6"
+            "Algorithms", icon_name="algorithm", icon_color="#8b5cf6",
+            initially_expanded=False
         )
 
         # Search bar
@@ -43,7 +44,8 @@ class AlgorithmPanel(QWidget):
         # Algorithm list
         self.list_widget = QListWidget()
         self.list_widget.setSelectionMode(QAbstractItemView.MultiSelection)
-        self.list_widget.setMinimumHeight(120)
+        self.list_widget.setMinimumHeight(100)
+        self.list_widget.setMaximumHeight(160)
 
         for algo_id, algo_name in ALGORITHMS:
             item = QListWidgetItem(f"  {algo_name}")

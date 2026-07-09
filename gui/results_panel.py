@@ -179,7 +179,7 @@ class ResultsPanel(QWidget):
         self._full_df = pd.DataFrame()
         self.best_results = self._load_best_results()
 
-    # ── Best results loader (unchanged logic) ──
+    # ── Best results loader ──
 
     def _load_best_results(self):
         best = {}
@@ -202,6 +202,27 @@ class ResultsPanel(QWidget):
 
         parse_file(flow_path, "Flow Dataset")
         parse_file(ts_path, "Time-Series Dataset")
+
+        # Also load from optuna_best_hyperparams.csv for broader coverage
+        optuna_path = os.path.join(base_dir, "optuna_best_hyperparams.csv")
+        if os.path.exists(optuna_path):
+            try:
+                df = pd.read_csv(optuna_path)
+                ds_map = {"Flow": "Flow Dataset", "TimeSeries": "Time-Series Dataset"}
+                for _, row in df.iterrows():
+                    algo = str(row.get('Algorithm', '')).strip()
+                    ds = ds_map.get(str(row.get('Dataset', '')).strip(), '')
+                    if not ds:
+                        continue
+                    f1 = float(row.get('Best_F1_Score', 0))
+                    key = (algo, ds)
+                    if key not in best or f1 > best[key]['f1']:
+                        # Optuna CSV doesn't have accuracy, keep existing if available
+                        existing_acc = best.get(key, {}).get('acc', 0.0)
+                        best[key] = {'f1': f1, 'acc': existing_acc}
+            except Exception as e:
+                print(f"Could not parse optuna CSV: {e}")
+
         return best
 
     # ── Add result (unchanged data logic, cleaner table splits) ──
@@ -270,15 +291,23 @@ class ResultsPanel(QWidget):
         best_acc = self.best_results.get((algo, ds), {}).get('acc', 0.0)
         if cur_f1 > best_f1:
             best_f1 = cur_f1
-            self.best_results[(algo, ds)] = {'f1': best_f1, 'acc': max(cur_acc, best_acc)}
+            best_acc = max(cur_acc, best_acc)
+            self.best_results[(algo, ds)] = {'f1': best_f1, 'acc': best_acc}
+        elif abs(cur_f1 - best_f1) < 1e-4:
+            best_acc = max(cur_acc, best_acc)
+            self.best_results[(algo, ds)] = {'f1': best_f1, 'acc': best_acc}
+        elif best_acc == 0.0:
+            best_acc = cur_acc
+            if (algo, ds) in self.best_results:
+                self.best_results[(algo, ds)]['acc'] = best_acc
+            else:
+                self.best_results[(algo, ds)] = {'f1': best_f1, 'acc': best_acc}
 
         compare_row = {
             "Algorithm":   algo,
             "Dataset":     ds_short,
             "Current F1":  cur_f1,
             "Best F1":     best_f1,
-            "Current Acc": cur_acc,
-            "Best Acc":    best_acc,
         }
         self._compare_df = pd.concat([self._compare_df, pd.DataFrame([compare_row])], ignore_index=True)
         self.compare_table.setModel(PandasModel(self._compare_df))
@@ -287,7 +316,7 @@ class ResultsPanel(QWidget):
         full_row = {
             "Dataset":     ds_short,
             "Algorithm":   algo,
-            "Threshold":   result_dict.get("Threshold", 0.0),
+            "Threshold":   result_dict.get("Threshold", result_dict.get("Z-score Threshold", result_dict.get("Percentile", 0.0))),
             "TP":          int(result_dict.get("True Positives", 0)),
             "FP":          int(result_dict.get("False Positives", 0)),
             "TN":          int(result_dict.get("True Negatives", 0)),
@@ -300,6 +329,7 @@ class ResultsPanel(QWidget):
             "CPU_us":      result_dict.get("CPU (µs)", 0.0),
             "Peak_RAM_KB": result_dict.get("Peak RAM (KB)", 0.0),
             "Disk_IO":     int(result_dict.get("Disk IO (bytes)", 0)),
+            "Hyperparams": result_dict.get("Hyperparameters", ""),
         }
         self._full_df = pd.concat([self._full_df, pd.DataFrame([full_row])], ignore_index=True)
         self.full_table.setModel(PandasModel(self._full_df))
