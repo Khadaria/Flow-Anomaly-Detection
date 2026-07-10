@@ -15,8 +15,10 @@
 #include <string.h>
 #include <math.h>
 #include <time.h>
+#ifdef _WIN32
 #include <windows.h>
 #include <psapi.h>
+#endif
 
 /*=========================================================
                 Internal Utilities
@@ -289,10 +291,31 @@ void copod_print_results(
                        (2 * precision * recall) / (precision + recall);
     double cpu_time  = ((double)(end - start)) / CLOCKS_PER_SEC;
 
+    #ifdef _WIN32
+
     PROCESS_MEMORY_COUNTERS memCounter;
     GetProcessMemoryInfo(GetCurrentProcess(), &memCounter, sizeof(memCounter));
-    SIZE_T memory = memCounter.WorkingSetSize / 1024;
+    size_t memory = (size_t)(memCounter.WorkingSetSize / 1024);
 
+    #else
+
+    size_t memory = 0;
+
+    FILE *fp = fopen("/proc/self/status", "r");
+    if (fp) {
+        char line[256];
+
+        while (fgets(line, sizeof(line), fp)) {
+            if (strncmp(line, "VmRSS:", 6) == 0) {
+                sscanf(line + 6, "%zu", &memory);
+                break;
+            }
+        }
+
+        fclose(fp);
+    }
+
+    #endif
     printf("\n==================================\n");
     printf("%s RESULTS\n", title);
     printf("==================================\n");

@@ -16,8 +16,10 @@
 #include <string.h>
 #include <math.h>
 #include <time.h>
+#ifdef _WIN32
 #include <windows.h>
 #include <psapi.h>
+#endif
 
 /*=========================================================
                 Internal Utilities
@@ -523,9 +525,32 @@ void rrcf_calculate_metrics(
  */
 size_t rrcf_get_memory_usage_kb(void)
 {
+#ifdef _WIN32
+
     PROCESS_MEMORY_COUNTERS memCounter;
     GetProcessMemoryInfo(GetCurrentProcess(), &memCounter, sizeof(memCounter));
-    return memCounter.WorkingSetSize / 1024;
+    return (size_t)(memCounter.WorkingSetSize / 1024);
+
+#else
+
+    FILE *fp = fopen("/proc/self/status", "r");
+    if (!fp)
+        return 0;
+
+    char line[256];
+    size_t memory = 0;
+
+    while (fgets(line, sizeof(line), fp)) {
+        if (strncmp(line, "VmRSS:", 6) == 0) {
+            sscanf(line + 6, "%zu", &memory);
+            break;
+        }
+    }
+
+    fclose(fp);
+    return memory;
+
+#endif
 }
 
 /*=========================================================
@@ -730,9 +755,7 @@ void rrcf_alt_print_final_results(
     double f1        = (precision + recall) == 0 ? 0 : (2 * precision * recall) / (precision + recall);
     double cpu_time  = ((double)(end - start)) / CLOCKS_PER_SEC;
 
-    PROCESS_MEMORY_COUNTERS memCounter;
-    GetProcessMemoryInfo(GetCurrentProcess(), &memCounter, sizeof(memCounter));
-    SIZE_T memory = memCounter.WorkingSetSize / 1024;
+    size_t memory = rrcf_get_memory_usage_kb();
 
     printf("\n==================================\n");
     printf("RRCF ALTERNATE IDS RESULTS\n");

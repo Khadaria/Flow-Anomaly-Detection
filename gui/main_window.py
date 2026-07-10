@@ -1,9 +1,10 @@
 import os
+import platform
 import datetime
 from PySide6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                                  QSplitter, QToolBar, QMessageBox, QFileDialog,
                                  QStatusBar, QLabel, QMenuBar, QMenu, QPushButton,
-                                 QApplication, QScrollArea, QTabWidget)
+                                 QApplication)
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QAction, QFont, QKeySequence
 
@@ -33,8 +34,16 @@ class MainWindow(QMainWindow):
         self.config_manager = ConfigManager()
         self.export_manager = ExportManager()
 
-        self.executable_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "main.exe"))
+        exe = "main.exe" if platform.system() == "Windows" else "main"
 
+        self.executable_path = os.path.abspath(
+            os.path.join(
+                os.path.dirname(__file__),
+                "..",
+                exe
+            )
+        )
+        
         self._init_menubar()
         self._init_toolbar()
         self._init_ui()
@@ -202,22 +211,11 @@ class MainWindow(QMainWindow):
         # Main horizontal splitter
         self.main_splitter = QSplitter(Qt.Horizontal)
 
-        # --- Left Sidebar (scrollable) ---
+        # --- Left Sidebar ---
         self.sidebar = QWidget()
-        self.sidebar.setMinimumWidth(220)
-        self.sidebar.setMaximumWidth(320)
-        sidebar_outer_layout = QVBoxLayout(self.sidebar)
-        sidebar_outer_layout.setContentsMargins(0, 0, 0, 0)
-        sidebar_outer_layout.setSpacing(0)
-
-        sidebar_scroll = QScrollArea()
-        sidebar_scroll.setWidgetResizable(True)
-        sidebar_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-
-        sidebar_inner = QWidget()
-        sidebar_layout = QVBoxLayout(sidebar_inner)
+        sidebar_layout = QVBoxLayout(self.sidebar)
         sidebar_layout.setContentsMargins(4, 4, 4, 4)
-        sidebar_layout.setSpacing(8)
+        sidebar_layout.setSpacing(4)
 
         self.dataset_panel = DatasetPanel()
         self.algorithm_panel = AlgorithmPanel()
@@ -228,29 +226,26 @@ class MainWindow(QMainWindow):
         sidebar_layout.addWidget(self.execution_panel)
         sidebar_layout.addStretch()
 
-        sidebar_scroll.setWidget(sidebar_inner)
-        sidebar_outer_layout.addWidget(sidebar_scroll)
-
-        # --- Central Content (tabbed: Results | Graphs) ---
+        # --- Central Content ---
         content_area = QWidget()
         content_layout = QVBoxLayout(content_area)
         content_layout.setContentsMargins(0, 0, 0, 0)
-        content_layout.setSpacing(0)
+        content_layout.setSpacing(4)
+
+        # Content vertical splitter: Results | Graphs
+        self.content_splitter = QSplitter(Qt.Vertical)
 
         self.results_panel = ResultsPanel()
         self.graphs_panel = GraphsPanel(theme=self._theme)
 
-        self.central_tabs = QTabWidget()
-        self.central_tabs.setObjectName("centralTabs")
-        self.central_tabs.addTab(self.results_panel, get_icon("table", "#10b981"), "  Results")
-        self.central_tabs.addTab(self.graphs_panel, get_icon("chart", "#3b82f6"), "  Graphs")
+        self.content_splitter.addWidget(self.results_panel)
+        self.content_splitter.addWidget(self.graphs_panel)
+        self.content_splitter.setSizes([250, 550])
 
-        content_layout.addWidget(self.central_tabs)
+        content_layout.addWidget(self.content_splitter)
 
         # --- Right Sidebar ---
         self.right_sidebar = QWidget()
-        self.right_sidebar.setMinimumWidth(220)
-        self.right_sidebar.setMaximumWidth(300)
         right_layout = QVBoxLayout(self.right_sidebar)
         right_layout.setContentsMargins(4, 4, 4, 4)
         right_layout.setSpacing(4)
@@ -262,7 +257,7 @@ class MainWindow(QMainWindow):
         self.main_splitter.addWidget(self.sidebar)
         self.main_splitter.addWidget(content_area)
         self.main_splitter.addWidget(self.right_sidebar)
-        self.main_splitter.setSizes([260, 820, 260])
+        self.main_splitter.setSizes([300, 800, 300])
         main_layout.addWidget(self.main_splitter)
 
         self.dataset_panel.selection_changed.connect(self._on_dataset_selection_changed)

@@ -9,7 +9,8 @@
 
 #ifdef _WIN32
 #include <windows.h>
-#else
+#include <intrin.h>
+#elif defined(__x86_64__) || defined(__i386__)
 #include <x86intrin.h>
 #endif
 
@@ -42,10 +43,27 @@ double get_time_ms(void) {
  * Return:
  *   Current TSC value.
  */
-uint64_t get_cpu_cycles(void) {
+uint64_t get_cpu_cycles(void)
+{
 #ifdef _WIN32
     return __rdtsc();
-#else
+
+#elif defined(__x86_64__) || defined(__i386__)
     return __rdtsc();
+
+#elif defined(__aarch64__) || defined(__arm__)
+
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC_RAW, &ts);
+
+    return (uint64_t)ts.tv_sec * 1000000000ULL + ts.tv_nsec;
+
+#else
+
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+
+    return (uint64_t)ts.tv_sec * 1000000000ULL + ts.tv_nsec;
+
 #endif
 }
