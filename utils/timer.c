@@ -36,12 +36,15 @@ double get_time_ms(void) {
 /*
  * get_cpu_cycles()
  *
- * Calls the compiler-intrinsic hardware Time Stamp Counter (TSC).
- * This provides extremely low-overhead, high-resolution cycle counts
- * for micro-benchmarking algorithms.
+ * Retrieves the platform's native high-resolution hardware performance
+ * counter for benchmarking.
+ *
+ * Platform implementation:
+ *   - x86/x64: Uses the processor Time Stamp Counter (RDTSC).
+ *   - ARM: Uses the Generic Timer virtual counter (CNTVCT_EL0).
  *
  * Return:
- *   Current TSC value.
+ *   Current value of the platform-specific hardware performance counter.
  */
 uint64_t get_cpu_cycles(void)
 {
