@@ -112,7 +112,7 @@ class ExecutionWorker(QThread):
             "Model Memory (KB)":   r"Model memory\s+([\d\.]+)\s+KB",
             "Peak RAM (KB)":       r"Peak heap\s+([\d\.]+)\s+KB",
             "Execution Time (ms)": r"Execution time\s+([\d\.]+)\s+ms",
-            "Performance Counter": r"(?:CPU cycles|ARM Generic Timer Ticks)\s+(\d+)",
+            "Performance Counter": r"(?:CPU cycles|Generic Timer Ticks)\s+(\d+)",
             "Counter / Update":    r"(?:Cycles|Ticks)\s*/\s*update\s+(\d+)",
             "Latency (ns)":        r"Latency\s+([\d\.]+)\s+ns",
             "Rows Processed":      r"Rows processed\s+(\d+)",
@@ -164,7 +164,6 @@ class ExecutionWorker(QThread):
         # Stability text
         stability_match = re.search(r"Overall Stability\s+(\S+)", stdout)
         metrics["Stability"] = stability_match.group(1) if stability_match else "N/A"
-
         return metrics
 
     def stop(self):
