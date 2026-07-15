@@ -129,8 +129,8 @@ typedef struct {
  *   predict_time_ms         - Time taken for all predictions.
  *   total_runtime_ms        - Total execution time (init + train + predict).
  *   latency_ns_per_sample   - Average prediction latency per sample in nanoseconds.
- *   cpu_cycles_total        - Total CPU cycles consumed during execution.
- *   cpu_cycles_per_sample   - Average CPU cycles consumed per sample.
+ *   cpu_cycles_total        - Total value of the platform performance counter consumed during execution.
+ *   cpu_cycles_per_sample   - Average platform performance counter increment per processed sample.
  *   model_memory_bytes      - Memory allocated for the model state.
  *   peak_heap_bytes         - Peak heap memory usage during execution.
  *   rows_processed          - Number of dataset rows successfully processed.

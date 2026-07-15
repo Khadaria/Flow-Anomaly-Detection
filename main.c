@@ -30,6 +30,7 @@
 #include "algos/reservoir.h"
 #include "algos/cms.h"
 #include "algos/ewma.h"
+#include "utils/timer.h"
 /*=========================================================
                 Utility Functions
 =========================================================*/
@@ -83,8 +84,8 @@ static void print_report(const char *algo_name, const BenchmarkResult *res, cons
     printf("%-32s %.1f KB\n", "Model memory", (double)res->model_memory_bytes / 1024.0);
     printf("%-32s %.1f KB\n", "Peak heap", (double)res->peak_heap_bytes / 1024.0);
     printf("%-32s %.2f ms\n", "Execution time", res->total_runtime_ms);
-    printf("%-32s %lld\n", "CPU cycles", res->cpu_cycles_total);
-    printf("%-32s %lld\n", "Cycles / update", res->cpu_cycles_per_sample);
+    printf("%-32s %lld\n",get_counter_name(),res->cpu_cycles_total);
+    printf("%-32s %lld\n",strcmp(get_counter_name(), "CPU cycles") == 0 ?"Cycles / update" :"Ticks / update",res->cpu_cycles_per_sample);
     printf("%-32s %.1f ns\n", "Latency", res->latency_ns_per_sample);
     printf("%-32s %zu\n\n", "Rows processed", res->rows_processed);
     
