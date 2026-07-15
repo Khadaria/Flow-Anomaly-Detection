@@ -9,6 +9,7 @@
  * across all features, updated continuously.
  ******************************************************************************/
 #include "reservoir.h"
+#include "../benchmark/benchmark.h"
 #include <stdlib.h>
 #include <math.h>
 
@@ -58,9 +59,8 @@ static uint32_t rand_below(uint32_t n) {
  */
 static void* init(const AlgorithmConfig *config, schema_t schema) {
     (void)schema;
-    reservoir_model_t *model = (reservoir_model_t*)malloc(sizeof(reservoir_model_t));
+    reservoir_model_t *model = (reservoir_model_t*)track_malloc(sizeof(reservoir_model_t));
     if (model) {
-        g_allocated_memory += sizeof(reservoir_model_t);
         model->k = config ? config->reservoir.k : 100;
         model->threshold = config ? config->reservoir.threshold : 1.0f;
         if (model->k < 1) model->k = 1;
@@ -200,7 +200,7 @@ static void cleanup(void *model_ptr) {
         } else {
             g_allocated_memory = 0;
         }
-        free(model_ptr);
+        track_free(model_ptr, sizeof(reservoir_model_t));
     }
 }
 

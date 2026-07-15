@@ -19,8 +19,7 @@
 #include <math.h>
 
 #include "bloom.h"
-#include "bloom.h"
-
+#include "../benchmark/benchmark.h"
 
 /* ================================================================
  * Internal helpers
@@ -321,7 +320,7 @@ int bloom_filter_init(BloomFilter *bf, int bit_size)
 
     bf->bit_size  = (size_t)bit_size;
     bf->byte_size = (bf->bit_size + 7) / 8;
-    bf->bit_array = (unsigned char *)calloc(bf->byte_size, sizeof(unsigned char));
+    bf->bit_array = (unsigned char *)track_calloc(bf->byte_size, sizeof(unsigned char));
     return bf->bit_array != NULL;
 }
 
@@ -363,7 +362,7 @@ void bloom_filter_free(BloomFilter *bf)
 {
     if (!bf) return;
 
-    free(bf->bit_array);
+    track_free(bf->bit_array, bf->byte_size * sizeof(unsigned char));
     bf->bit_array = NULL;
     bf->bit_size  = 0;
     bf->byte_size = 0;
@@ -482,7 +481,7 @@ void bloom_build_ts_signature(
 
 void *bloom_init(const ParamList *params, RunMode mode)
 {
-    BloomCtx *ctx = (BloomCtx *)calloc(1, sizeof(BloomCtx));
+    BloomCtx *ctx = (BloomCtx *)track_calloc(1, sizeof(BloomCtx));
     if (!ctx)
         return NULL;
 
@@ -507,7 +506,7 @@ void *bloom_init(const ParamList *params, RunMode mode)
     }
 
     if (!bloom_filter_init(&ctx->bf, ctx->params.bloom_size)) {
-        free(ctx);
+        track_free(ctx, sizeof(BloomCtx));
         return NULL;
     }
 
@@ -665,7 +664,7 @@ void bloom_destroy(void *ctxp)
         return;
 
     bloom_filter_free(&ctx->bf);
-    free(ctx);
+    track_free(ctx, sizeof(BloomCtx));
 }
 
 

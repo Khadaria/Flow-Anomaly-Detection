@@ -9,6 +9,7 @@
  * updated when an anomaly is flagged (Robust baseline).
  ******************************************************************************/
 #include "ewma.h"
+#include "../benchmark/benchmark.h"
 #include <stdlib.h>
 #include <math.h>
 
@@ -33,7 +34,7 @@ extern size_t g_allocated_memory;
  */
 static void* init(const AlgorithmConfig *config, schema_t schema) {
     (void)schema;
-    ewma_model_t *e = (ewma_model_t *)calloc(1, sizeof(ewma_model_t));
+    ewma_model_t *e = (ewma_model_t *)track_calloc(1, sizeof(ewma_model_t));
     if (!e) return NULL;
 
     e->alpha = config ? config->ewma.alpha : 0.0;
@@ -43,8 +44,6 @@ static void* init(const AlgorithmConfig *config, schema_t schema) {
         e->alpha = EWMA_DEFAULT_ALPHA;
     if (e->k <= 0.0)
         e->k = EWMA_DEFAULT_K;
-
-    g_allocated_memory += sizeof(ewma_model_t);
     return e;
 }
 
@@ -162,7 +161,7 @@ static void cleanup(void *model_ptr) {
         } else {
             g_allocated_memory = 0;
         }
-        free(model_ptr);
+        track_free(model_ptr, sizeof(ewma_model_t));
     }
 }
 

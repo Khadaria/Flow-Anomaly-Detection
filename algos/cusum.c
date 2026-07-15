@@ -9,6 +9,7 @@
  * maintaining separate positive and negative cumulative sums.
  ******************************************************************************/
 #include "cusum.h"
+#include "../benchmark/benchmark.h"
 #include <stdlib.h>
 #include <math.h>
 
@@ -33,9 +34,8 @@ extern size_t g_allocated_memory;
  */
 static void* init(const AlgorithmConfig *config, schema_t schema) {
     (void)schema;
-    cusum_model_t *model = (cusum_model_t*)malloc(sizeof(cusum_model_t));
+    cusum_model_t *model = (cusum_model_t*)track_malloc(sizeof(cusum_model_t));
     if (model) {
-        g_allocated_memory += sizeof(cusum_model_t);
         model->threshold = config ? config->cusum.threshold : 5.0;
         model->drift = config ? config->cusum.drift : 0.05;
         model->pos_sum = 0.0;
@@ -153,7 +153,7 @@ static void cleanup(void *model_ptr) {
         } else {
             g_allocated_memory = 0;
         }
-        free(model_ptr);
+        track_free(model_ptr, sizeof(cusum_model_t));
     }
 }
 

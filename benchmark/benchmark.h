@@ -18,6 +18,7 @@
 
 /* Global memory allocated tracking for benchmarking.
  * This counter is updated by the track_ wrappers. */
+extern size_t g_peak_memory;
 extern size_t g_allocated_memory;
 
 /* Memory tracking wrappers.

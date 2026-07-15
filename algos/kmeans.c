@@ -8,6 +8,7 @@
  * centroid.
  ******************************************************************************/
 #include "kmeans.h"
+#include "../benchmark/benchmark.h"
 #include <stdlib.h>
 #include <math.h>
 
@@ -58,9 +59,8 @@ static double sq_dist(const float *a, const double *b) {
  */
 static void* init(const AlgorithmConfig *config, schema_t schema) {
     (void)schema;
-    kmeans_model_t *model = (kmeans_model_t*)malloc(sizeof(kmeans_model_t));
+    kmeans_model_t *model = (kmeans_model_t*)track_malloc(sizeof(kmeans_model_t));
     if (model) {
-        g_allocated_memory += sizeof(kmeans_model_t);
         model->k = config ? config->kmeans.k : 2;
         if (model->k < 1) model->k = 1;
         if (model->k > KMEANS_MAX_CLUSTERS) model->k = KMEANS_MAX_CLUSTERS;
@@ -184,7 +184,7 @@ static void cleanup(void *model_ptr) {
         } else {
             g_allocated_memory = 0;
         }
-        free(model_ptr);
+        track_free(model_ptr, sizeof(kmeans_model_t));
     }
 }
 

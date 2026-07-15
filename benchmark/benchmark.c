@@ -18,6 +18,20 @@
 =========================================================*/
 
 size_t g_allocated_memory = 0;
+size_t g_peak_memory = 0;
+
+/*
+ * update_peak_memory()
+ *
+ * Records a new high mark whenever the currently tracked allocation
+ * exceeds the previous peak.
+ */
+static void update_peak_memory(void)
+{
+    if (g_allocated_memory > g_peak_memory) {
+        g_peak_memory = g_allocated_memory;
+    }
+}
 
 /*
  * track_malloc()
@@ -35,6 +49,7 @@ void* track_malloc(size_t size) {
     void* ptr = malloc(size);
     if (ptr) {
         g_allocated_memory += size;
+        update_peak_memory();
     }
     return ptr;
 }
@@ -56,6 +71,7 @@ void* track_calloc(size_t num, size_t size) {
     void* ptr = calloc(num, size);
     if (ptr) {
         g_allocated_memory += (num * size);
+        update_peak_memory();
     }
     return ptr;
 }
@@ -185,16 +201,21 @@ BenchmarkResult run_benchmark(const algo_interface_t *algo,
     // Init
     double t0 = get_time_ms();
     size_t mem_before = g_allocated_memory;
+    g_peak_memory = g_allocated_memory;
+
     void *model = algo->init(config, dataset->schema);
+
+    update_peak_memory();
     res.init_time_ms = get_time_ms() - t0;
     
     // Train
     t0 = get_time_ms();
     algo->train(model, train_set, n_train);
+    update_peak_memory();
     res.train_time_ms = get_time_ms() - t0;
     
     res.model_memory_bytes = g_allocated_memory - mem_before;
-    res.peak_heap_bytes = g_allocated_memory; // Approximation
+
     
     // Predict
     Prediction *preds = (Prediction*)malloc(n_test * sizeof(Prediction));
@@ -211,7 +232,8 @@ BenchmarkResult run_benchmark(const algo_interface_t *algo,
     res.cpu_cycles_total = (c1 - c0);
     res.cpu_cycles_per_sample = res.cpu_cycles_total / n_test;
     res.latency_ns_per_sample = (res.predict_time_ms * 1000000.0) / n_test;
-    
+    update_peak_memory();
+    res.peak_heap_bytes = g_peak_memory;
     // Cleanup
     algo->cleanup(model);
     

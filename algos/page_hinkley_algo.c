@@ -10,7 +10,7 @@
  * sum by a configured threshold.
  ******************************************************************************/
 #include "page_hinkley.h"
-
+#include "../benchmark/benchmark.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -72,8 +72,11 @@ void ph_calculate_metrics(
 /*
  * ph_get_memory_usage_kb()
  *
- * Queries the Windows API to retrieve the current working set size (memory)
- * used by the process.
+ * Retrieves the current resident memory usage of the process.
+ *
+ * Platform implementation:
+ *   - Windows: Uses GetProcessMemoryInfo() to obtain the working set size.
+ *   - Linux: Parses the VmRSS field from /proc/self/status.
  *
  * Return:
  *   Memory usage in kilobytes.
@@ -180,7 +183,7 @@ void *page_hinkley_init(
     RunMode mode)
 {
     PageHinkleyCtx *ctx =
-        (PageHinkleyCtx *)calloc(1, sizeof(PageHinkleyCtx));
+        (PageHinkleyCtx *)track_calloc(1, sizeof(PageHinkleyCtx));
 
     if (!ctx)
         return NULL;
@@ -492,7 +495,7 @@ size_t page_hinkley_model_bytes(void *ctx)
 void page_hinkley_destroy(void *ctx)
 {
     if (ctx)
-        free(ctx);
+        track_free(ctx, sizeof(PageHinkleyCtx));
 }
 
 /*=========================================================

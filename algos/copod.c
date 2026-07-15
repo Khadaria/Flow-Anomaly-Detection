@@ -8,8 +8,7 @@
  ******************************************************************************/
 
 #include "copod.h"
-#include "copod.h"
-
+#include "../benchmark/benchmark.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -354,7 +353,7 @@ void copod_print_results(
  */
 void *copod_init(const ParamList *params, RunMode mode)
 {
-    COPODCtx *ctx = (COPODCtx *)calloc(1, sizeof(COPODCtx));
+    COPODCtx *ctx = (COPODCtx *)track_calloc(1, sizeof(COPODCtx));
     if (!ctx) return NULL;
 
     ctx->mode   = mode;
@@ -389,7 +388,7 @@ void *copod_init(const ParamList *params, RunMode mode)
 void copod_destroy(void *ctxp)
 {
     if (ctxp)
-        free(ctxp);
+        track_free(ctxp, sizeof(COPODCtx));
 }
 
 /*

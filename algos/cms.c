@@ -8,6 +8,7 @@
  * observed frequency fraction of the signature over the sliding window.
  ******************************************************************************/
 #include "cms.h"
+#include "../benchmark/benchmark.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -79,7 +80,7 @@ static void cms_reset(cms_model_t *c)
  */
 static void* init(const AlgorithmConfig *config, schema_t schema) {
     (void)schema;
-    cms_model_t *c = (cms_model_t *)calloc(1, sizeof(cms_model_t));
+    cms_model_t *c = (cms_model_t *)track_calloc(1, sizeof(cms_model_t));
     if (!c) return NULL;
 
     c->width = config ? config->cms.width : 0;
@@ -96,14 +97,12 @@ static void* init(const AlgorithmConfig *config, schema_t schema) {
     for (int i = 0; i < c->depth; i++)
         c->seeds[i] = (uint32_t)(104729u + (uint32_t)i * 7919u);
 
-    c->table = (uint64_t *)calloc((size_t)c->depth * (size_t)c->width, sizeof(uint64_t));
+    c->table = (uint64_t *)track_calloc((size_t)c->depth * (size_t)c->width, sizeof(uint64_t));
     if (!c->table) {
-        free(c);
+        track_free(c, sizeof(cms_model_t));
         return NULL;
     }
     
-    g_allocated_memory += sizeof(cms_model_t) + (size_t)c->depth * (size_t)c->width * sizeof(uint64_t);
-
     return c;
 }
 
@@ -273,8 +272,8 @@ static void cleanup(void *model_ptr) {
         } else {
             g_allocated_memory = 0;
         }
-        if (c->table) free(c->table);
-        free(c);
+        if (c->table) track_free(c->table,(size_t)c->depth * (size_t)c->width * sizeof(uint64_t));
+        track_free(c, sizeof(cms_model_t));
     }
 }
 

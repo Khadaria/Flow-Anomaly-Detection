@@ -17,6 +17,7 @@
  * 6. If the absolute difference between means > Hoeffding bound, report drift.
  ******************************************************************************/
 #include "adwin.h"
+#include "../benchmark/benchmark.h"
 #include <stdlib.h>
 #include <math.h>
 
@@ -62,9 +63,8 @@ static double adwin_get_at(const adwin_model_t *a, int idx) {
 
 static void* init(const AlgorithmConfig *config, schema_t schema) {
     (void)schema;
-    adwin_model_t *model = (adwin_model_t*)malloc(sizeof(adwin_model_t));
+    adwin_model_t *model = (adwin_model_t*)track_malloc(sizeof(adwin_model_t));
     if (model) {
-        g_allocated_memory += sizeof(adwin_model_t);
         model->head = 0;
         model->size = 0;
         model->total_n = 0;
@@ -198,7 +198,7 @@ static void cleanup(void *model_ptr) {
         } else {
             g_allocated_memory = 0;
         }
-        free(model_ptr);
+        track_free(model_ptr, sizeof(adwin_model_t));
     }
 }
 

@@ -9,8 +9,7 @@
  * the algo_interface_t.
  ******************************************************************************/
 #include "rrcf.h"
-#include "rrcf.h"
-
+#include "../benchmark/benchmark.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -513,12 +512,14 @@ void rrcf_calculate_metrics(
     *recall    = (TP + FN) == 0 ? 0 : ((double)TP / (TP + FN));
     *f1        = (*precision + *recall) == 0 ? 0 : (2 * *precision * *recall) / (*precision + *recall);
 }
-
 /*
  * rrcf_get_memory_usage_kb()
  *
- * Queries the Windows API to retrieve the current working set size (memory)
- * used by the process.
+ * Retrieves the current resident memory usage of the process.
+ *
+ * Platform implementation:
+ *   - Windows: Uses GetProcessMemoryInfo() to obtain the working set size.
+ *   - Linux: Parses the VmRSS field from /proc/self/status.
  *
  * Return:
  *   Memory usage in kilobytes.
@@ -795,7 +796,7 @@ void rrcf_alt_print_final_results(
 void *rrcf_init(
     const ParamList *params,
     RunMode mode){
-    RRCFCtx *ctx = (RRCFCtx *)calloc(1, sizeof(RRCFCtx));
+    RRCFCtx *ctx = (RRCFCtx *)track_calloc(1, sizeof(RRCFCtx));
     if (!ctx) return NULL;
 
     ctx->mode = mode;
@@ -841,7 +842,7 @@ void *rrcf_init(
  */
 void rrcf_destroy(void *ctx)
 {
-    free(ctx);
+    track_free(ctx, sizeof(RRCFCtx));
 }
 void rrcf_plugin_destroy(void *ctxp)
 {
