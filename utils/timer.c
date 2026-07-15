@@ -53,10 +53,11 @@ uint64_t get_cpu_cycles(void)
 
 #elif defined(__aarch64__) || defined(__arm__)
 
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC_RAW, &ts);
+    uint64_t cnt;
 
-    return (uint64_t)ts.tv_sec * 1000000000ULL + ts.tv_nsec;
+    asm volatile("mrs %0, cntvct_el0" : "=r"(cnt));
+
+    return cnt;
 
 #else
 
@@ -64,6 +65,23 @@ uint64_t get_cpu_cycles(void)
     clock_gettime(CLOCK_MONOTONIC, &ts);
 
     return (uint64_t)ts.tv_sec * 1000000000ULL + ts.tv_nsec;
+
+#endif
+}
+const char *get_counter_name(void)
+{
+#if defined(__x86_64__) || defined(_M_X64) || \
+    defined(__i386__)  || defined(_M_IX86)
+
+    return "CPU cycles";
+
+#elif defined(__aarch64__) || defined(__arm__)
+
+    return "Generic Timer Ticks";
+
+#else
+
+    return "Performance Counter";
 
 #endif
 }

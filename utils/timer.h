@@ -22,13 +22,19 @@
 double get_time_ms(void);
 
 /*
- * get_cpu_cycles()
+ * Returns the native high-resolution hardware performance counter.
  *
- * Retrieves the current CPU cycle count using the RDTSC instruction.
+ * Platform implementation:
  *
- * Parameters: None
- * Return: Absolute number of CPU cycles elapsed.
+ *   x86/x64:
+ *       Uses the processor Time Stamp Counter (RDTSC).
+ *
+ *   ARM:
+ *       Uses the Generic Timer virtual counter (CNTVCT_EL0).
+ *
+ * Return:
+ *       Platform-specific hardware counter value.
  */
 uint64_t get_cpu_cycles(void);
-
+const char *get_counter_name(void);
 #endif /* TIMER_H */
