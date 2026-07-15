@@ -112,8 +112,8 @@ class ExecutionWorker(QThread):
             "Model Memory (KB)":   r"Model memory\s+([\d\.]+)\s+KB",
             "Peak RAM (KB)":       r"Peak heap\s+([\d\.]+)\s+KB",
             "Execution Time (ms)": r"Execution time\s+([\d\.]+)\s+ms",
-            "CPU Cycles":          r"CPU cycles\s+(\d+)",
-            "Cycles / Update":     r"Cycles / update\s+(\d+)",
+            "Performance Counter": r"(?:CPU cycles|ARM Generic Timer Ticks)\s+(\d+)",
+            "Counter / Update":    r"(?:Cycles|Ticks)\s*/\s*update\s+(\d+)",
             "Latency (ns)":        r"Latency\s+([\d\.]+)\s+ns",
             "Rows Processed":      r"Rows processed\s+(\d+)",
 

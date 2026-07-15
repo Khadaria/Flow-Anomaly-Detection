@@ -278,7 +278,7 @@ class ResultsPanel(QWidget):
             "Exec Time (ms)": result_dict.get("Execution Time (ms)", 0.0),
             "Latency (ns)":   result_dict.get("Latency (ns)", 0.0),
             "CPU (µs)":       result_dict.get("CPU (µs)", 0.0),
-            "CPU Cycles":     int(result_dict.get("CPU Cycles", 0)),
+            "Performance Counter":int(result_dict.get("Performance Counter", 0)),
             "Rows":           int(result_dict.get("Rows Processed", 0)),
         }
         self._resource_df = pd.concat([self._resource_df, pd.DataFrame([resource_row])], ignore_index=True)
