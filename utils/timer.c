@@ -71,6 +71,18 @@ uint64_t get_cpu_cycles(void)
 
 #endif
 }
+/*
+ * get_counter_name()
+ *
+ * Returns a descriptive name for the platform-specific hardware
+ * performance counter used by the benchmarking framework.
+ *
+ * This function allows benchmark output to display architecture-
+ * appropriate labels while using a common benchmarking interface.
+ *
+ * Return:
+ *   Constant string identifying the performance counter.
+ */
 const char *get_counter_name(void)
 {
 #if defined(__x86_64__) || defined(_M_X64) || \
